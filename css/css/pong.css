@@ -1,0 +1,479 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+body {
+    background: #10131b;
+    color: white;
+    font-family: Arial, sans-serif;
+
+    display: flex;
+    flex-direction: column;
+}
+
+/* CABEÇALHO */
+
+.topo {
+    height: 65px;
+    min-height: 65px;
+
+    background: #181d29;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 0 5%;
+}
+
+.topo h1 {
+    color: #00aaff;
+    letter-spacing: 5px;
+}
+
+.voltar {
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+.voltar:hover {
+    color: #00aaff;
+}
+
+/* ÁREA PRINCIPAL */
+
+main {
+    flex: 1;
+    min-height: 0;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 10px;
+}
+
+/* PAINEL */
+
+.painel {
+    width: min(100%, 1000px);
+    max-height: 100%;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+/* PONTUAÇÃO */
+
+.pontuacao {
+    display: flex;
+    justify-content: space-around;
+
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.pontuacao div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+
+.pontuacao span {
+    color: #999;
+    font-size: 14px;
+    letter-spacing: 2px;
+}
+
+.pontuacao strong {
+    font-size: 32px;
+    color: #00aaff;
+}
+
+/* CAMPO DO JOGO */
+
+.campo-jogo {
+    position: relative;
+
+    width: 100%;
+    aspect-ratio: 9 / 5;
+
+    background: #05080e;
+    border: 2px solid #26354c;
+    border-radius: 8px;
+
+    overflow: hidden;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* MENSAGEM */
+
+.mensagem {
+    position: absolute;
+    inset: 0;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    background: rgba(5, 8, 14, 0.90);
+    gap: 20px;
+}
+
+.mensagem h2 {
+    font-size: 55px;
+    color: #00aaff;
+    letter-spacing: 8px;
+    text-align: center;
+}
+
+.mensagem p {
+    color: #ccc;
+    text-align: center;
+    padding: 0 10px;
+}
+
+.mensagem select {
+    background: #181d29;
+    color: white;
+
+    border: 1px solid #008cff;
+    border-radius: 5px;
+
+    padding: 12px 20px;
+
+    font-size: 16px;
+    outline: none;
+    cursor: pointer;
+}
+
+.mensagem select option {
+    background: #181d29;
+    color: white;
+}
+
+.mensagem button,
+.controles button,
+.controles-toque button {
+    background: #008cff;
+    border: none;
+
+    padding: 12px 25px;
+
+    border-radius: 5px;
+    color: white;
+
+    font-weight: bold;
+    cursor: pointer;
+
+    transition: 0.3s;
+}
+
+.mensagem button:hover,
+.controles button:hover,
+.controles-toque button:hover {
+    background: #0066cc;
+    transform: scale(1.05);
+}
+
+.mensagem select:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.oculto {
+    display: none;
+}
+
+/* O BOTÃO DE COMEÇAR PARTIDA SÓ APARECE EM TELAS DE TOQUE */
+
+.botao-comecar {
+    display: none;
+}
+
+/* CONTROLES */
+
+.controles {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    margin-top: 12px;
+    flex-shrink: 0;
+}
+
+.controles p {
+    color: #aaa;
+    font-size: 14px;
+}
+
+.controles-toque {
+    display: none;
+}
+
+/* ANIMAÇÃO DE PONTUAÇÃO */
+
+.animacao-ponto {
+    position: absolute;
+
+    top: 50%;
+    left: 50%;
+
+    transform: translate(-50%, -50%) scale(0.5);
+
+    opacity: 0;
+    pointer-events: none;
+
+    z-index: 2;
+
+    font-size: 42px;
+    font-weight: 900;
+    text-align: center;
+
+    white-space: nowrap;
+}
+
+.animacao-ponto.mostrar {
+    animation: aparecerPonto 1.2s ease forwards;
+}
+
+.animacao-ponto.jogador {
+    color: #00aaff;
+
+    text-shadow:
+        0 0 10px #00aaff,
+        0 0 25px #00aaff;
+}
+
+.animacao-ponto.cpu {
+    color: #ff4747;
+
+    text-shadow:
+        0 0 10px #ff4747,
+        0 0 25px #ff4747;
+}
+
+@keyframes aparecerPonto {
+
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.5);
+    }
+
+    20% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.2);
+    }
+
+    40% {
+        transform: translate(-50%, -50%) scale(1);
+    }
+
+    80% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(1.3);
+    }
+
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 700px) {
+
+    .topo {
+        padding: 0 15px;
+    }
+
+    .topo h1 {
+        font-size: 22px;
+    }
+
+    main {
+        padding: 10px 12px;
+    }
+
+    .pontuacao {
+        margin-bottom: 8px;
+    }
+
+    .pontuacao span {
+        font-size: 11px;
+    }
+
+    .pontuacao strong {
+        font-size: 25px;
+    }
+
+    .mensagem {
+        gap: 10px;
+        padding: 10px;
+    }
+
+    .mensagem h2 {
+        font-size: 35px;
+        letter-spacing: 4px;
+    }
+
+    .mensagem p {
+        font-size: 13px;
+    }
+
+    .mensagem select {
+        padding: 8px 12px;
+        font-size: 14px;
+    }
+
+    .mensagem button {
+        padding: 9px 18px;
+        font-size: 13px;
+    }
+
+    .botao-comecar:not(.oculto) {
+        display: block;
+    }
+
+    .controles {
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 10px;
+    }
+
+    .controles p {
+        text-align: center;
+        font-size: 12px;
+    }
+
+    .controles-toque {
+        display: flex;
+        justify-content: center;
+        gap: 20px;
+        width: 100%;
+    }
+
+    .controles-toque button {
+        width: 75px;
+        height: 48px;
+        padding: 0;
+        font-size: 22px;
+        border-radius: 8px;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .controles > button {
+        padding: 9px 20px;
+    }
+
+    .animacao-ponto {
+        font-size: clamp(18px, 5vw, 32px);
+    }
+
+}
+
+/* TELAS COM POUCA ALTURA */
+
+@media (max-height: 600px) {
+
+    .topo {
+        height: 45px;
+        min-height: 45px;
+    }
+
+    .pontuacao {
+        margin-bottom: 5px;
+    }
+
+    .pontuacao strong {
+        font-size: 22px;
+    }
+
+    .controles {
+        margin-top: 5px;
+    }
+
+    .controles button,
+    .controles-toque button {
+        padding: 7px 18px;
+    }
+
+    .controles-toque button {
+        height: 38px;
+        width: 65px;
+    }
+
+    .mensagem {
+        gap: 8px;
+    }
+
+    .mensagem h2 {
+        font-size: 30px;
+    }
+
+    .mensagem button {
+        padding: 8px 18px;
+    }
+
+}
+
+/* CELULAR NA HORIZONTAL */
+
+@media (max-width: 700px) and (orientation: landscape) {
+
+    html, body {
+        overflow-y: auto;
+        min-height: 100%;
+        height: auto;
+    }
+
+    body {
+        min-height: 100vh;
+    }
+
+    main {
+        flex: 1 0 auto;
+    }
+
+    .painel {
+        padding: 8px 0;
+    }
+
+    .controles {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px 18px;
+    }
+
+    .controles p {
+        width: 100%;
+    }
+
+    .controles-toque {
+        width: auto;
+    }
+
+}
