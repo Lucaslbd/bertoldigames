@@ -6,6 +6,8 @@ const mensagem = document.getElementById("mensagem");
 const btnIniciar = document.getElementById("btnIniciar");
 const btnReiniciar = document.getElementById("btnReiniciar");
 const btnPausar = document.getElementById("btnPausar");
+const btnEsquerda = document.getElementById("btnEsquerda");
+const btnDireita = document.getElementById("btnDireita");
 const seletorDificuldade = document.getElementById("nivelDificuldade");
 
 let temporizadorVida = null;
@@ -1204,59 +1206,53 @@ document.addEventListener("keyup", function(event) {
 });
 
 // =====================================
-// CONTROLE PELO MOUSE
+// CONTROLES POR BOTÕES DIRECIONAIS
 // =====================================
 
-campo.addEventListener("mousemove", function(event) {
+function iniciarMovimentoDirecional(botao, direcao) {
 
-    if (!jogoIniciado) return;
+    botao.addEventListener("pointerdown", function(event) {
 
-    const retangulo = campo.getBoundingClientRect();
+        event.preventDefault();
 
-    const posicaoMouse = event.clientX - retangulo.left;
+        if (!jogoIniciado) return;
 
-    plataforma.x = (
-        posicaoMouse * LARGURA / retangulo.width
-    ) - plataforma.largura / 2;
+        plataforma.esquerda = direcao === "esquerda";
+        plataforma.direita = direcao === "direita";
 
-    plataforma.x = Math.max(
-        0,
-        Math.min(
-            LARGURA - plataforma.largura,
-            plataforma.x
-        )
-    );
+        if (botao.setPointerCapture) {
+            botao.setPointerCapture(event.pointerId);
+        }
+    });
 
+    function pararMovimento(event) {
+        if (event) event.preventDefault();
+
+        if (direcao === "esquerda") {
+            plataforma.esquerda = false;
+        } else {
+            plataforma.direita = false;
+        }
+    }
+
+    botao.addEventListener("pointerup", pararMovimento);
+    botao.addEventListener("pointercancel", pararMovimento);
+    botao.addEventListener("lostpointercapture", pararMovimento);
+}
+
+iniciarMovimentoDirecional(btnEsquerda, "esquerda");
+iniciarMovimentoDirecional(btnDireita, "direita");
+
+// Garante que a plataforma pare se o dedo ou o mouse sair da janela.
+window.addEventListener("pointerup", function() {
+    plataforma.esquerda = false;
+    plataforma.direita = false;
 });
 
-// =====================================
-// CONTROLE PELO TOQUE
-// =====================================
-
-campo.addEventListener("touchmove", function(event) {
-
-    if (!jogoIniciado) return;
-
-    event.preventDefault();
-
-    const retangulo = campo.getBoundingClientRect();
-
-    const posicaoToque =
-        event.touches[0].clientX - retangulo.left;
-
-    plataforma.x = (
-        posicaoToque * LARGURA / retangulo.width
-    ) - plataforma.largura / 2;
-
-    plataforma.x = Math.max(
-        0,
-        Math.min(
-            LARGURA - plataforma.largura,
-            plataforma.x
-        )
-    );
-
-}, { passive: false });
+window.addEventListener("blur", function() {
+    plataforma.esquerda = false;
+    plataforma.direita = false;
+});
 
 // =====================================
 // BOTÕES
