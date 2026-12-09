@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>GameZone - Snake Classic</title>
+
+    <link rel="stylesheet" href="css/snake.css">
+</head>
+
+<body>
+
+    <header class="topo">
+
+        <a href="index.html" class="voltar">
+            ← GameZone
+        </a>
+
+        <h1>SNAKE CLASSIC</h1>
+
+    </header>
+
+    <main>
+
+        <section class="painel">
+
+            <div class="informacoes">
+
+                <div>
+                    <span>PONTUAÇÃO</span>
+                    <strong id="pontuacao">0</strong>
+                </div>
+
+                <div>
+                    <span>RECORDE</span>
+                    <strong id="recorde">0</strong>
+                </div>
+
+            </div>
+
+            <div class="campo-jogo">
+
+                <canvas id="campo" width="800" height="800"></canvas>
+
+                <div id="mensagem" class="mensagem">
+
+                    <h2>SNAKE</h2>
+
+                    <p>Escolha a dificuldade</p>
+
+                    <select id="nivelDificuldade">
+
+                        <option value="facil">Fácil - Sem paredes</option>
+                        <option value="normal" selected>Normal - Algumas paredes</option>
+                        <option value="dificil">Difícil - Muitas paredes</option>
+
+                    </select>
+
+                    <button id="btnIniciar">
+                        INICIAR JOGO
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- CONTROLES PARA CELULAR -->
+
+            <div class="controles-toque">
+
+                <button class="direcional cima" data-direcao="cima">▲</button>
+
+                <div class="linha-direcional">
+
+                    <button class="direcional" data-direcao="esquerda">◀</button>
+
+                    <button class="direcional" data-direcao="baixo">▼</button>
+
+                    <button class="direcional" data-direcao="direita">▶</button>
+
+                </div>
+
+            </div>
+
+            <div class="controles">
+
+                <p>⬆️ ⬇️ Utilize as setas do teclado ou os controles na tela.</p>
+
+                <button id="btnReiniciar">
+                    REINICIAR
+                </button>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="javascript/snake.js"></script>
+
+</body>
+
+</html>

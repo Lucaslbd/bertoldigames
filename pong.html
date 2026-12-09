@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>GameZone - Pong</title>
+
+    <link rel="stylesheet" href="css/pong.css">
+</head>
+
+<body>
+
+    <header class="topo">
+
+        <a href="index.html" class="voltar">
+            ← GameZone
+        </a>
+
+        <h1>PONG</h1>
+
+    </header>
+
+    <main>
+
+        <section class="painel">
+
+            <div class="pontuacao">
+
+                <div>
+                    <span>JOGADOR</span>
+                    <strong id="pontosJogador">0</strong>
+                </div>
+
+                <div>
+                    <span>MÁQUINA</span>
+                    <strong id="pontosMaquina">0</strong>
+                </div>
+
+            </div>
+
+            <div class="campo-jogo">
+
+                <canvas id="campo" width="900" height="500"></canvas>
+
+                <div id="animacaoPonto" class="animacao-ponto">
+                    <span id="textoPonto"></span>
+                </div>
+
+                <div id="mensagem" class="mensagem">
+
+                    <h2>PONG</h2>
+
+                    <p>Escolha o nível de dificuldade</p>
+
+                    <select id="nivelDificuldade">
+
+                        <option value="facil">Fácil</option>
+                        <option value="normal" selected>Normal</option>
+                        <option value="dificil">Difícil</option>
+                        <option value="impossivel">Impossível</option>
+
+                    </select>
+
+                    <button id="btnIniciar">
+                        INICIAR JOGO
+                    </button>
+
+                    <button id="btnComecarPartida" class="botao-comecar oculto">
+                        COMEÇAR PARTIDA
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="controles">
+
+                <p>⬆️ ⬇️ Utilize as setas do teclado para movimentar.</p>
+
+                <div class="controles-toque">
+                    <button type="button" id="btnCima" aria-label="Mover raquete para cima">▲</button>
+                    <button type="button" id="btnBaixo" aria-label="Mover raquete para baixo">▼</button>
+                </div>
+
+                <button id="btnReiniciar">REINICIAR</button>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="javascript/pong.js"></script>
+
+</body>
+
+</html>
