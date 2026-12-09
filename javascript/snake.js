@@ -5,20 +5,32 @@ const pontuacaoElemento = document.getElementById("pontuacao");
 const recordeElemento = document.getElementById("recorde");
 
 const mensagem = document.getElementById("mensagem");
+const contagemElemento = document.getElementById("contagem");
 
 const btnIniciar = document.getElementById("btnIniciar");
 const btnReiniciar = document.getElementById("btnReiniciar");
+const btnPausar = document.getElementById("btnPausar");
 
 const nivelDificuldade = document.getElementById("nivelDificuldade");
 
 const botoesDirecionais = document.querySelectorAll(".direcional");
 
-const TAMANHO = 20;
+// TAMANHO DOS QUADRADOS
+
+const TAMANHO = 25;
 
 const COLUNAS = canvas.width / TAMANHO;
 const LINHAS = canvas.height / TAMANHO;
 
 const LIMITE_VELOCIDADE = 50;
+
+// RECORDES
+
+const CHAVE_RECORDE = "snakeClassicRecorde";
+
+let recorde = Number(localStorage.getItem(CHAVE_RECORDE)) || 0;
+
+recordeElemento.textContent = recorde;
 
 // CONFIGURAÇÕES DAS DIFICULDADES
 
@@ -110,14 +122,17 @@ let paredes = [];
 // PONTUAÇÃO
 
 let pontuacao = 0;
-let recorde = 0;
 
 // ESTADO DO JOGO
 
 let jogoAtivo = false;
+let jogoPausado = false;
 let aguardandoEnter = false;
+let contagemAtiva = false;
 
 let intervalo = null;
+let intervaloContagem = null;
+let timeoutContagem = null;
 
 let velocidade = 130;
 
@@ -229,6 +244,8 @@ btnIniciar.addEventListener("click", function() {
 
 btnReiniciar.addEventListener("click", reiniciarJogo);
 
+btnPausar.addEventListener("click", alternarPausa);
+
 // CONTROLES DO TECLADO
 
 document.addEventListener("keydown", function(event) {
@@ -245,12 +262,19 @@ document.addEventListener("keydown", function(event) {
         event.preventDefault();
     }
 
+    // ENTER: INICIAR, PAUSAR OU CONTINUAR
+
     if (event.key === "Enter") {
 
         iniciarAudio();
 
         if (aguardandoEnter) {
             iniciarPartida();
+            return;
+        }
+
+        if (jogoAtivo || jogoPausado) {
+            alternarPausa();
         }
 
         return;
@@ -347,12 +371,16 @@ function solicitarDirecao(novaDirecao) {
 
 function iniciarJogo() {
 
-    if (jogoAtivo || aguardandoEnter) return;
+    if (jogoAtivo || aguardandoEnter || contagemAtiva) return;
 
     const dificuldadeEscolhida =
         dificuldades[nivelDificuldade.value];
 
     velocidade = dificuldadeEscolhida.velocidade;
+
+    jogoPausado = false;
+
+    btnPausar.textContent = "PAUSAR";
 
     // CARREGAR PAREDES DA DIFICULDADE
 
@@ -394,7 +422,7 @@ function iniciarJogo() {
     mensagem.querySelector("h2").textContent = "PREPARE-SE!";
 
     mensagem.querySelector("p").textContent =
-        "TOQUE NO BOTÃO PARA COMEÇAR";
+        "Clique no botão ou pressione ENTER";
 
     desenhar();
 
@@ -404,17 +432,63 @@ function iniciarJogo() {
 
 function iniciarPartida() {
 
-    if (!aguardandoEnter) return;
+    if (!aguardandoEnter || contagemAtiva) return;
 
     iniciarAudio();
 
     aguardandoEnter = false;
 
-    jogoAtivo = true;
+    contagemRegressiva();
+
+}
+
+// CONTAGEM REGRESSIVA
+
+function contagemRegressiva() {
+
+    contagemAtiva = true;
 
     mensagem.classList.add("oculto");
 
-    iniciarMovimento();
+    let numero = 3;
+
+    contagemElemento.textContent = numero;
+
+    contagemElemento.classList.remove("oculto");
+
+    intervaloContagem = setInterval(function() {
+
+        numero--;
+
+        if (numero > 0) {
+
+            contagemElemento.textContent = numero;
+
+        } else {
+
+            clearInterval(intervaloContagem);
+
+            intervaloContagem = null;
+
+            contagemElemento.textContent = "VAI!";
+
+            timeoutContagem = setTimeout(function() {
+
+                timeoutContagem = null;
+
+                contagemElemento.classList.add("oculto");
+
+                contagemAtiva = false;
+
+                jogoAtivo = true;
+
+                iniciarMovimento();
+
+            }, 500);
+
+        }
+
+    }, 1000);
 
 }
 
@@ -429,6 +503,60 @@ function iniciarMovimento() {
         atualizar();
 
     }, velocidade);
+
+}
+
+// PAUSAR E CONTINUAR
+
+function alternarPausa() {
+
+    if (contagemAtiva || aguardandoEnter) return;
+
+    if (jogoAtivo) {
+
+        // PAUSAR
+
+        jogoAtivo = false;
+        jogoPausado = true;
+
+        clearInterval(intervalo);
+
+        intervalo = null;
+
+        btnPausar.textContent = "CONTINUAR";
+
+        mensagem.classList.add("oculto");
+
+        const pausa = document.createElement("div");
+
+        pausa.id = "telaPausa";
+        pausa.className = "mensagem-pausa";
+
+        pausa.innerHTML = `
+            <h2>PAUSADO</h2>
+            <p>Pressione ENTER ou CONTINUAR para voltar</p>
+        `;
+
+        document.querySelector(".campo-jogo").appendChild(pausa);
+
+    } else if (jogoPausado) {
+
+        // CONTINUAR
+
+        jogoPausado = false;
+        jogoAtivo = true;
+
+        const pausa = document.getElementById("telaPausa");
+
+        if (pausa) {
+            pausa.remove();
+        }
+
+        btnPausar.textContent = "PAUSAR";
+
+        iniciarMovimento();
+
+    }
 
 }
 
@@ -545,6 +673,8 @@ function atualizar() {
             recorde = pontuacao;
 
             recordeElemento.textContent = recorde;
+
+            localStorage.setItem(CHAVE_RECORDE, recorde);
 
         }
 
@@ -730,9 +860,27 @@ function desenhar() {
 function finalizarJogo(resultado) {
 
     jogoAtivo = false;
+    jogoPausado = false;
     aguardandoEnter = false;
+    contagemAtiva = false;
 
     clearInterval(intervalo);
+    clearInterval(intervaloContagem);
+    clearTimeout(timeoutContagem);
+
+    intervalo = null;
+    intervaloContagem = null;
+    timeoutContagem = null;
+
+    contagemElemento.classList.add("oculto");
+
+    const pausa = document.getElementById("telaPausa");
+
+    if (pausa) {
+        pausa.remove();
+    }
+
+    btnPausar.textContent = "PAUSAR";
 
     somColisao();
 
@@ -757,9 +905,17 @@ function finalizarJogo(resultado) {
 function reiniciarJogo() {
 
     clearInterval(intervalo);
+    clearInterval(intervaloContagem);
+    clearTimeout(timeoutContagem);
+
+    intervalo = null;
+    intervaloContagem = null;
+    timeoutContagem = null;
 
     jogoAtivo = false;
+    jogoPausado = false;
     aguardandoEnter = false;
+    contagemAtiva = false;
 
     pontuacao = 0;
 
@@ -771,6 +927,16 @@ function reiniciarJogo() {
 
     direcao = "direita";
     proximaDirecao = "direita";
+
+    contagemElemento.classList.add("oculto");
+
+    const pausa = document.getElementById("telaPausa");
+
+    if (pausa) {
+        pausa.remove();
+    }
+
+    btnPausar.textContent = "PAUSAR";
 
     nivelDificuldade.disabled = false;
 

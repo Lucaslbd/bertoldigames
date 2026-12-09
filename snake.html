@@ -40,57 +40,101 @@
 
             </div>
 
-            <div class="campo-jogo">
+            <div class="area-jogo">
 
-                <canvas id="campo" width="800" height="800"></canvas>
+                <div class="coluna-jogo">
 
-                <div id="mensagem" class="mensagem">
+                    <div class="campo-jogo">
 
-                    <h2>SNAKE</h2>
+                        <canvas id="campo" width="900" height="900"></canvas>
 
-                    <p>Escolha a dificuldade</p>
+                        <div id="mensagem" class="mensagem">
 
-                    <select id="nivelDificuldade">
+                            <h2>SNAKE</h2>
 
-                        <option value="facil">Fácil - Sem paredes</option>
-                        <option value="normal" selected>Normal - Algumas paredes</option>
-                        <option value="dificil">Difícil - Muitas paredes</option>
+                            <p>Escolha a dificuldade</p>
 
-                    </select>
+                            <select id="nivelDificuldade">
 
-                    <button id="btnIniciar">
-                        INICIAR JOGO
-                    </button>
+                                <option value="facil">Fácil - Sem paredes</option>
+                                <option value="normal" selected>Normal - Algumas paredes</option>
+                                <option value="dificil">Difícil - Muitas paredes</option>
+
+                            </select>
+
+                            <button id="btnIniciar">
+                                INICIAR JOGO
+                            </button>
+
+                        </div>
+
+                        <div id="contagem" class="contagem oculto"></div>
+
+                    </div>
+
+                    <!-- CONTROLES PARA CELULAR -->
+
+                    <div class="controles-toque">
+
+                        <button class="direcional cima" data-direcao="cima">▲</button>
+
+                        <div class="linha-direcional">
+
+                            <button class="direcional" data-direcao="esquerda">◀</button>
+
+                            <button class="direcional" data-direcao="baixo">▼</button>
+
+                            <button class="direcional" data-direcao="direita">▶</button>
+
+                        </div>
+
+                    </div>
 
                 </div>
 
-            </div>
+                <!-- PAINEL LATERAL -->
 
-            <!-- CONTROLES PARA CELULAR -->
+                <aside class="painel-controles">
 
-            <div class="controles-toque">
+                    <h2>CONTROLES</h2>
 
-                <button class="direcional cima" data-direcao="cima">▲</button>
+                    <div class="item-controle">
 
-                <div class="linha-direcional">
+                        <span class="tecla">↑ ↓ ← →</span>
 
-                    <button class="direcional" data-direcao="esquerda">◀</button>
+                        <p>Movimentar cobrinha</p>
 
-                    <button class="direcional" data-direcao="baixo">▼</button>
+                    </div>
 
-                    <button class="direcional" data-direcao="direita">▶</button>
+                    <div class="item-controle">
 
-                </div>
+                        <span class="tecla">TOQUE</span>
 
-            </div>
+                        <p>Utilize os direcionais</p>
 
-            <div class="controles">
+                    </div>
 
-                <p>⬆️ ⬇️ Utilize as setas do teclado ou os controles na tela.</p>
+                    <div class="item-controle">
 
-                <button id="btnReiniciar">
-                    REINICIAR
-                </button>
+                        <span class="tecla">ENTER</span>
+
+                        <p>Pausar / Continuar</p>
+
+                    </div>
+
+                    <div class="botoes-jogo">
+
+                        <button id="btnPausar">
+                            PAUSAR
+                        </button>
+
+                        <button id="btnReiniciar">
+                            REINICIAR
+                        </button>
+
+                    </div>
+
+                </aside>
 
             </div>
 

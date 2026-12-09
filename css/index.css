@@ -371,4 +371,16 @@ footer {
     }
 
 }
-```
+
+/* CARD BREAKOUT */
+
+.imagem-jogo.breakout {
+    overflow: hidden;
+}
+
+.imagem-jogo.breakout span {
+    font-size: 36px;
+    letter-spacing: 3px;
+    white-space: nowrap;
+    max-width: 100%;
+}

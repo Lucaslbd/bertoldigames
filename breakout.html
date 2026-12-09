@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>BertoldiGames - Breakout</title>
+
+    <link rel="stylesheet" href="css/breakout.css">
+
+</head>
+
+<body>
+
+    <!-- CABEÇALHO -->
+
+    <header class="topo">
+
+        <a href="index.html" class="voltar">
+            ← BertoldiGames
+        </a>
+
+        <h1>BREAKOUT</h1>
+
+    </header>
+
+    <main>
+
+        <section class="painel">
+
+            <!-- INFORMAÇÕES DO JOGO -->
+
+            <div class="informacoes">
+
+                <div>
+                    <span>PONTUAÇÃO</span>
+                    <strong id="pontuacao">0</strong>
+                </div>
+
+                <div>
+                    <span>RECORDE</span>
+                    <strong id="recorde">0</strong>
+                </div>
+
+                <div>
+                    <span>VIDAS</span>
+                    <strong id="vidas">3</strong>
+                </div>
+
+            </div>
+
+            <!-- CAMPO E CONTROLES -->
+
+            <div class="layout-jogo">
+
+                <!-- CAMPO DO JOGO -->
+
+                <div class="campo-jogo">
+
+                    <canvas id="campo" width="800" height="600"></canvas>
+					
+					<!-- CONTAGEM REGRESSIVA -->
+
+					<div id="contagemRegressiva" class="contagem-regressiva oculto">
+						<span id="numeroContagem">3</span>
+					</div>
+
+                    <!-- MENSAGEM INICIAL -->
+
+                    <div id="mensagem" class="mensagem">
+
+                        <select id="nivelDificuldade">
+
+                            <option value="facil">Fácil</option>
+
+                            <option value="medio" selected>Médio</option>
+
+                            <option value="dificil">Difícil</option>
+
+                        </select>
+
+                        <h2>BREAKOUT</h2>
+
+                        <p>
+                            Destrua todos os blocos e faça a maior pontuação!
+                        </p>
+
+                        <button id="btnIniciar">
+                            INICIAR JOGO
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <!-- CONTROLES LATERAIS -->
+
+                <aside class="controles">
+
+                    <h3>CONTROLES</h3>
+
+                    <div class="controle-item">
+
+                        <span class="tecla">← →</span>
+
+                        <small>Movimentar plataforma</small>
+
+                    </div>
+
+                    <div class="controle-item">
+
+                        <span class="tecla">MOUSE</span>
+
+                        <small>Movimentar plataforma</small>
+
+                    </div>
+
+                    <div class="controle-item">
+
+                        <span class="tecla">TOQUE</span>
+
+                        <small>Arraste o dedo no campo</small>
+
+                    </div>
+
+                    <div class="controle-item">
+
+                        <span class="tecla">ENTER</span>
+
+                        <small>Pausar / Continuar</small>
+
+                    </div>
+
+                    <!-- BOTÕES -->
+
+                    <div class="botoes-controle">
+
+                        <button id="btnPausar" type="button">
+                            PAUSAR
+                        </button>
+
+                        <button id="btnReiniciar" type="button">
+                            REINICIAR
+                        </button>
+
+                    </div>
+
+                </aside>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="javascript/breakout.js"></script>
+
+</body>
+
+</html>

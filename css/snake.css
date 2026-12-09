@@ -4,9 +4,10 @@
     box-sizing: border-box;
 }
 
-html, body {
+html,
+body {
     width: 100%;
-    min-height: 100%;
+    height: 100%;
     overflow: hidden;
 }
 
@@ -21,29 +22,38 @@ body {
 /* CABEÇALHO */
 
 .topo {
-    height: 60px;
-    min-height: 60px;
+    position: relative;
+    width: 100%;
+    height: 65px;
+    min-height: 65px;
     background: #181d29;
+    border-bottom: 1px solid #26354c;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 0 5%;
+    justify-content: flex-start;
+    padding: 0 20px;
 }
 
 .topo h1 {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
     color: #00aaff;
+    font-size: 26px;
     letter-spacing: 4px;
+    white-space: nowrap;	
 }
 
 .voltar {
-    color: white;
+    color: #00aaff;
     text-decoration: none;
     font-weight: bold;
+    font-size: 14px;
     transition: 0.3s;
 }
 
 .voltar:hover {
-    color: #00aaff;
+    color: white;
 }
 
 /* ÁREA PRINCIPAL */
@@ -54,12 +64,12 @@ main {
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 10px;
+    padding: 15px;
+    overflow: hidden;
 }
 
 .painel {
-    width: min(100%, 820px);
-    max-height: 100%;
+    width: min(100%, 1100px);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -70,12 +80,18 @@ main {
 .informacoes {
     width: 100%;
     display: flex;
-    justify-content: space-around;
-    margin-bottom: 10px;
+    justify-content: center;
+    gap: 15px;
+    margin-bottom: 15px;
     flex-shrink: 0;
 }
 
 .informacoes div {
+    min-width: 105px;
+    background: #181d29;
+    border: 1px solid #26354c;
+    border-radius: 7px;
+    padding: 8px 15px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -84,20 +100,42 @@ main {
 
 .informacoes span {
     color: #999;
-    font-size: 12px;
+    font-size: 11px;
     letter-spacing: 2px;
 }
 
 .informacoes strong {
     color: #00aaff;
-    font-size: 25px;
+    font-size: 22px;
+}
+
+/* ÁREA DO JOGO */
+
+.area-jogo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
+    flex-wrap: nowrap;
+}
+
+.coluna-jogo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(900px, calc(100dvh - 190px));
+    flex: 0 0 auto;
+    min-width: 0;
 }
 
 /* CAMPO DO JOGO */
 
 .campo-jogo {
     position: relative;
-    width: min(100%, calc(100vh - 220px));
+    width: min(100%, calc(100dvh - 190px), 900px);
     aspect-ratio: 1 / 1;
     background: #05080e;
     border: 2px solid #26354c;
@@ -112,7 +150,7 @@ canvas {
     height: 100%;
 }
 
-/* MENSAGEM */
+/* MENSAGEM INICIAL */
 
 .mensagem {
     position: absolute;
@@ -125,6 +163,7 @@ canvas {
     gap: 20px;
     text-align: center;
     padding: 15px;
+    z-index: 2;
 }
 
 .mensagem h2 {
@@ -153,8 +192,7 @@ canvas {
     color: white;
 }
 
-.mensagem button,
-.controles button {
+.mensagem button {
     background: #008cff;
     border: none;
     padding: 11px 22px;
@@ -165,34 +203,111 @@ canvas {
     transition: 0.3s;
 }
 
-.mensagem button:hover,
-.controles button:hover {
+.mensagem button:hover {
     background: #0066cc;
     transform: scale(1.05);
 }
 
 .oculto {
-    display: none;
+    display: none !important;
 }
 
-/* CONTROLES DO JOGO */
+/* CONTAGEM REGRESSIVA */
 
-.controles {
-    width: 100%;
+.contagem {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
     display: flex;
-    justify-content: space-between;
+    justify-content: center;
     align-items: center;
-    margin-top: 10px;
-    gap: 10px;
+    background: rgba(5, 8, 14, 0.55);
+    color: #00aaff;
+    font-size: clamp(70px, 15vw, 150px);
+    font-weight: bold;
+    text-shadow: 0 0 25px rgba(0, 170, 255, 0.8);
+}
+
+/* PAINEL LATERAL */
+
+.painel-controles {
+    width: 180px;
+    min-width: 180px;
+    background: #181d29;
+    border: 1px solid #26354c;
+    border-radius: 8px;
+    padding: 18px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 17px;
     flex-shrink: 0;
 }
 
-.controles p {
-    color: #aaa;
-    font-size: 12px;
+.painel-controles h2 {
+    color: #00aaff;
+    font-size: 16px;
+    letter-spacing: 3px;
+    margin-bottom: 3px;
 }
 
-/* CONTROLES DIRECIONAIS */
+/* ITENS DE CONTROLE */
+
+.item-controle {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    text-align: center;
+}
+
+.tecla {
+    min-width: 65px;
+    padding: 8px 10px;
+    background: #05080e;
+    border: 1px solid #263f5e;
+    border-radius: 5px;
+    color: #00aaff;
+    font-weight: bold;
+    font-size: 13px;
+    text-align: center;
+}
+
+.item-controle p {
+    color: #aaa;
+    font-size: 11px;
+}
+
+/* BOTÕES DO JOGO */
+
+.botoes-jogo {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 3px;
+}
+
+.botoes-jogo button {
+    width: 100%;
+    background: #008cff;
+    border: none;
+    padding: 11px 10px;
+    border-radius: 5px;
+    color: white;
+    font-weight: bold;
+    font-size: 12px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.botoes-jogo button:hover {
+    background: #0066cc;
+    transform: scale(1.03);
+}
+
+/* CONTROLES DE TOQUE */
 
 .controles-toque {
     display: none;
@@ -231,6 +346,33 @@ canvas {
     transform: scale(0.95);
 }
 
+/* MENSAGEM DE PAUSA */
+
+.mensagem-pausa {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    background: rgba(5, 8, 14, 0.88);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+}
+
+.mensagem-pausa h2 {
+    color: #00aaff;
+    font-size: 45px;
+    letter-spacing: 5px;
+}
+
+.mensagem-pausa p {
+    color: #ccc;
+    font-size: 14px;
+    text-align: center;
+    padding: 10px;
+}
+
 /* TELAS BAIXAS */
 
 @media (max-height: 650px) {
@@ -240,28 +382,25 @@ canvas {
         min-height: 45px;
     }
 
-    .campo-jogo {
-        width: min(100%, calc(100vh - 190px));
+    .informacoes {
+        margin-bottom: 7px;
     }
 
-    .informacoes {
-        margin-bottom: 5px;
+    .informacoes div {
+        padding: 5px 12px;
     }
 
     .informacoes strong {
-        font-size: 20px;
+        font-size: 19px;
     }
 
-    .controles {
-        margin-top: 5px;
+    .campo-jogo {
+        width: min(100%, calc(100dvh - 140px));
     }
 
-    .mensagem {
+    .painel-controles {
+        padding: 10px;
         gap: 10px;
-    }
-
-    .mensagem h2 {
-        font-size: 30px;
     }
 
 }
@@ -269,6 +408,14 @@ canvas {
 /* TABLETS E CELULARES */
 
 @media (max-width: 800px) {
+
+    html,
+    body {
+        height: auto;
+        min-height: 100%;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
 
     .topo {
         padding: 0 15px;
@@ -280,7 +427,7 @@ canvas {
     }
 
     main {
-        overflow-y: auto;
+        overflow: visible;
         align-items: flex-start;
     }
 
@@ -288,17 +435,37 @@ canvas {
         max-height: none;
     }
 
+    .area-jogo {
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+    }
+
     .campo-jogo {
-        width: min(100%, calc(100vh - 270px));
+        width: min(100%, calc(100vw - 30px), calc(100dvh - 250px));
     }
 
     .controles-toque {
         display: flex;
     }
 
-    .controles {
-        flex-direction: column;
+    .painel-controles {
+        width: min(100%, 500px);
+        min-width: 0;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        align-items: center;
+        gap: 12px;
+    }
+
+    .painel-controles h2 {
+        grid-column: 1 / -1;
         text-align: center;
+    }
+
+    .botoes-jogo {
+        grid-column: 1 / -1;
+        flex-direction: row;
     }
 
 }
@@ -316,7 +483,7 @@ canvas {
     }
 
     .campo-jogo {
-        width: min(100%, calc(100vh - 280px));
+        width: min(100%, calc(100vw - 30px), calc(100dvh - 250px));
     }
 
     .direcional {
@@ -326,6 +493,10 @@ canvas {
 
     .mensagem h2 {
         font-size: 32px;
+    }
+
+    .mensagem {
+        gap: 12px;
     }
 
     .mensagem select {
@@ -339,12 +510,8 @@ canvas {
 
 @media (max-height: 500px) and (max-width: 800px) {
 
-    main {
-        align-items: flex-start;
-    }
-
     .campo-jogo {
-        width: min(65vw, calc(100vh - 130px));
+        width: min(65vw, calc(100dvh - 110px));
     }
 
     .controles-toque {
