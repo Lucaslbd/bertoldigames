@@ -23,11 +23,9 @@ body {
     width: 100%;
     height: 65px;
     background: #181d29;
-
     display: flex;
     align-items: center;
     justify-content: center;
-
     position: relative;
     border-bottom: 1px solid #26354c;
 }
@@ -41,7 +39,6 @@ body {
 .voltar {
     position: absolute;
     left: 20px;
-
     color: #00aaff;
     text-decoration: none;
     font-size: 14px;
@@ -57,7 +54,6 @@ body {
 main {
     width: 100%;
     padding: 10px 20px;
-
     display: flex;
     justify-content: center;
 }
@@ -68,26 +64,28 @@ main {
     min-width: 0;
 }
 
-/* INFORMAÇÕES */
+/* INFORMAÇÕES: QUATRO INDICADORES SEM ESTOURAR A TELA */
 
 .informacoes {
-    display: flex;
-    justify-content: center;
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto 10px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 10px;
-    margin-bottom: 10px;
 }
 
 .informacoes div {
+    min-width: 0;
+    min-height: 64px;
+    padding: 6px 5px;
     background: #181d29;
     border: 1px solid #26354c;
     border-radius: 8px;
-
-    min-width: 105px;
-    padding: 6px 12px;
-
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 3px;
 }
 
@@ -95,10 +93,13 @@ main {
     font-size: 10px;
     color: #8b9bb4;
     letter-spacing: 1px;
+    text-align: center;
+    white-space: nowrap;
 }
 
 .informacoes strong {
     font-size: 18px;
+    line-height: 1.2;
     color: #00aaff;
 }
 
@@ -106,13 +107,10 @@ main {
 
 .layout-jogo {
     width: 100%;
-    max-width: 100%;
-
     display: flex;
     justify-content: center;
     align-items: center;
     gap: 15px;
-
     min-width: 0;
 }
 
@@ -120,19 +118,13 @@ main {
 
 .campo-jogo {
     position: relative;
-
     width: 100%;
     max-width: 800px;
-
     aspect-ratio: 4 / 3;
-
     max-height: calc(100vh - 210px);
-
     flex: 1 1 0;
     min-width: 0;
-
     overflow: hidden;
-
     background: #05080e;
     border: 2px solid #26354c;
     border-radius: 8px;
@@ -140,11 +132,8 @@ main {
 
 #campo {
     display: block;
-
     width: 100%;
     height: 100%;
-
-    max-height: calc(100vh - 210px);
 }
 
 /* MENSAGEM DO JOGO */
@@ -152,17 +141,13 @@ main {
 .mensagem {
     position: absolute;
     inset: 0;
-
     background: rgba(5, 8, 14, 0.94);
-
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-
     text-align: center;
     padding: 20px;
-
     z-index: 10;
 }
 
@@ -183,13 +168,10 @@ main {
 .mensagem select {
     background: #181d29;
     color: #ffffff;
-
     border: 1px solid #26354c;
     border-radius: 5px;
-
     padding: 10px 15px;
     margin-bottom: 25px;
-
     font-size: 14px;
     outline: none;
 }
@@ -197,15 +179,11 @@ main {
 .mensagem button {
     background: #008cff;
     color: #ffffff;
-
     border: none;
     border-radius: 6px;
-
     padding: 13px 25px;
-
     font-size: 14px;
     font-weight: bold;
-
     cursor: pointer;
     transition: 0.2s;
 }
@@ -215,18 +193,15 @@ main {
     transform: scale(1.04);
 }
 
-/* CONTROLES LATERAIS */
+/* CONTROLES */
 
 .controles {
     width: 180px;
     min-width: 180px;
-
     background: #181d29;
     border: 1px solid #26354c;
     border-radius: 8px;
-
     padding: 20px;
-
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -250,9 +225,7 @@ main {
     background: #05080e;
     border: 1px solid #26354c;
     border-radius: 5px;
-
     padding: 8px 12px;
-
     color: #00aaff;
     font-size: 13px;
     font-weight: bold;
@@ -264,7 +237,37 @@ main {
     text-align: center;
 }
 
-/* BOTÕES DE CONTROLE */
+/* DIRECIONAIS: OCULTOS NO COMPUTADOR */
+
+.controles-direcao {
+    display: none;
+    width: 100%;
+    gap: 12px;
+}
+
+.controles-direcao button {
+    flex: 1;
+    min-width: 0;
+    min-height: 58px;
+    background: #05080e;
+    color: #00aaff;
+    border: 1px solid #26354c;
+    border-radius: 8px;
+    font-size: 27px;
+    font-weight: bold;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: pointer;
+}
+
+.controles-direcao button:active {
+    background: #008cff;
+    color: #ffffff;
+    transform: scale(0.97);
+}
+
+/* BOTÕES DE AÇÃO */
 
 .botoes-controle {
     display: flex;
@@ -274,18 +277,13 @@ main {
 
 .botoes-controle button {
     width: 100%;
-
     background: #008cff;
     color: #ffffff;
-
     border: none;
     border-radius: 5px;
-
     padding: 11px 8px;
-
     font-size: 12px;
     font-weight: bold;
-
     cursor: pointer;
     transition: 0.2s;
 }
@@ -307,88 +305,87 @@ main {
 }
 
 @keyframes perderVida {
-    0% {
-        transform: translateX(0);
-        filter: brightness(1);
-    }
-
-    20% {
-        transform: translateX(-8px);
-        filter: brightness(1.8) sepia(1) saturate(5);
-    }
-
-    40% {
-        transform: translateX(8px);
-        filter: brightness(1.8) sepia(1) saturate(5);
-    }
-
-    60% {
-        transform: translateX(-5px);
-        filter: brightness(1.5) sepia(1) saturate(5);
-    }
-
-    80% {
-        transform: translateX(5px);
-        filter: brightness(1.2);
-    }
-
-    100% {
-        transform: translateX(0);
-        filter: brightness(1);
-    }
+    0% { transform: translateX(0); filter: brightness(1); }
+    20% { transform: translateX(-8px); filter: brightness(1.8) sepia(1) saturate(5); }
+    40% { transform: translateX(8px); filter: brightness(1.8) sepia(1) saturate(5); }
+    60% { transform: translateX(-5px); filter: brightness(1.5) sepia(1) saturate(5); }
+    80% { transform: translateX(5px); filter: brightness(1.2); }
+    100% { transform: translateX(0); filter: brightness(1); }
 }
 
-/* TELAS MENORES */
+/* CONTAGEM REGRESSIVA */
+
+.contagem-regressiva {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: rgba(5, 8, 14, 0.75);
+    z-index: 20;
+}
+
+.contagem-regressiva span {
+    color: #00aaff;
+    font-size: 100px;
+    font-weight: bold;
+    text-shadow: 0 0 25px rgba(0, 170, 255, 0.8);
+}
+
+@keyframes animarContagem {
+    0% { transform: scale(1.8); opacity: 0; }
+    50% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(0.8); opacity: 0; }
+}
+
+/* TABLETS E CELULARES */
 
 @media (max-width: 950px) {
-
     main {
         padding: 10px;
     }
 
     .layout-jogo {
         flex-direction: column;
+        align-items: stretch;
     }
 
     .campo-jogo {
         width: 100%;
         max-width: 800px;
-        max-height: calc(100vh - 280px);
+        max-height: none;
         flex: none;
-    }
-
-    #campo {
-        max-height: calc(100vh - 280px);
+        margin: 0 auto;
     }
 
     .controles {
         width: 100%;
         min-width: 0;
-
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        align-items: center;
+        padding: 14px;
         gap: 12px;
     }
 
-    .controles h3 {
-        grid-column: 1 / -1;
+    .controles-direcao {
+        display: flex;
+    }
+
+    .controle-item {
+        display: none;
     }
 
     .botoes-controle {
-        grid-column: 1 / -1;
         flex-direction: row;
     }
 
     .botoes-controle button {
         flex: 1;
+        min-height: 48px;
     }
 }
 
 /* CELULARES */
 
 @media (max-width: 600px) {
-
     .topo {
         height: 55px;
     }
@@ -407,46 +404,29 @@ main {
     }
 
     .informacoes {
-        gap: 8px;
+        gap: 6px;
         margin-bottom: 10px;
     }
 
     .informacoes div {
-    background: #181d29;
-    border: 1px solid #26354c;
-    border-radius: 8px;
-
-    width: 130px;
-    min-width: 130px;
-    height: 72px;
-
-    padding: 6px 12px;
-
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-}
+        min-height: 62px;
+        padding: 5px 2px;
+    }
 
     .informacoes span {
-        font-size: 9px;
+        font-size: 8px;
+        letter-spacing: 0.3px;
     }
 
     .informacoes strong {
-        font-size: 17px;
+        font-size: 16px;
     }
 
     .campo-jogo {
-        max-height: calc(100vh - 300px);
-    }
-
-    #campo {
-        max-height: calc(100vh - 300px);
+        max-height: none;
     }
 
     .controles {
-        grid-template-columns: repeat(2, 1fr);
         padding: 12px;
         gap: 12px;
     }
@@ -455,94 +435,55 @@ main {
         font-size: 13px;
     }
 
-    .controle-item small {
-        font-size: 10px;
+    .controles-direcao button {
+        min-height: 62px;
+        font-size: 30px;
+    }
+
+    .botoes-controle button {
+        padding: 12px 6px;
+        font-size: 11px;
+    }
+
+    .mensagem {
+        padding: 12px;
+    }
+
+    .mensagem h2 {
+        font-size: 25px;
+    }
+
+    .mensagem p {
+        font-size: 12px;
+        margin-bottom: 16px;
+    }
+
+    .mensagem select {
+        margin-bottom: 16px;
     }
 }
 
 /* CELULARES PEQUENOS */
 
 @media (max-width: 380px) {
-
-    .mensagem h2 {
-        font-size: 24px;
+    .informacoes {
+        gap: 4px;
     }
 
-    .mensagem p {
-        font-size: 12px;
+    .informacoes span {
+        font-size: 7px;
+    }
+
+    .informacoes strong {
+        font-size: 15px;
+    }
+
+    .mensagem h2 {
+        font-size: 22px;
     }
 
     .mensagem button {
         padding: 10px 18px;
         font-size: 12px;
-    }
-
-    .informacoes div {
-        padding: 6px 3px;
-    }
-
-    .informacoes strong {
-        font-size: 16px;
-    }
-}
-
-/* PADRONIZAÇÃO DOS INDICADORES */
-
-.informacoes div span {
-    font-size: 10px !important;
-    letter-spacing: 1px;
-}
-
-.informacoes div strong {
-    font-size: 18px !important;
-    line-height: 1.2;
-}
-
-@media (max-width: 600px) {
-    .informacoes div span {
-        font-size: 9px !important;
-    }
-
-    .informacoes div strong {
-        font-size: 17px !important;
-    }
-}
-
-/* CONTAGEM REGRESSIVA */
-
-.contagem-regressiva {
-    position: absolute;
-    inset: 0;
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    background: rgba(5, 8, 14, 0.75);
-
-    z-index: 20;
-}
-
-.contagem-regressiva span {
-    color: #00aaff;
-    font-size: 100px;
-    font-weight: bold;
-    text-shadow: 0 0 25px rgba(0, 170, 255, 0.8);
-}
-
-@keyframes animarContagem {
-    0% {
-        transform: scale(1.8);
-        opacity: 0;
-    }
-
-    50% {
-        transform: scale(1);
-        opacity: 1;
-    }
-
-    100% {
-        transform: scale(0.8);
-        opacity: 0;
     }
 }
