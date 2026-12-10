@@ -616,3 +616,82 @@ body {
     }
 
 }
+
+/* AJUSTE PARA CELULARES - ALTURA DA TELA */
+
+@media (max-width: 700px) {
+
+    .container {
+        padding-top: 8px;
+        padding-bottom: 10px;
+    }
+
+    .subtitulo {
+        margin-top: 3px;
+        margin-bottom: 10px;
+    }
+
+    .area-jogo {
+        gap: 8px;
+    }
+
+    /* TABULEIRO ADAPTADO À ALTURA */
+
+    .tabuleiro-container {
+        width: min(
+            calc(100vw - 30px),
+            calc((100dvh - 350px) / 2)
+        );
+
+        aspect-ratio: 1 / 2;
+        height: auto;
+    }
+
+    /* CONTROLES MAIS COMPACTOS */
+
+    .controles {
+        margin-top: 0;
+    }
+
+    .linha-controles {
+        margin-bottom: 5px;
+        gap: 8px;
+    }
+
+    .controles button {
+        height: 42px;
+    }
+
+    /* PAINÉIS */
+
+    .card-info {
+        padding: 7px;
+    }
+
+    .card-info strong {
+        margin-top: 3px;
+    }
+
+    .proxima-peca {
+        padding: 6px;
+    }
+
+    #proxima {
+        width: 85px;
+        height: 85px;
+    }
+
+}
+
+/* CELULARES COM POUCA ALTURA */
+
+@media (max-width: 700px) and (max-height: 750px) {
+
+    .tabuleiro-container {
+        width: min(
+            calc(100vw - 30px),
+            calc((100dvh - 280px) / 2)
+        );
+    }
+
+}
