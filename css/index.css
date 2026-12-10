@@ -37,8 +37,6 @@ body {
 /* DESTAQUE */
 
 .destaque {
-    
-
     background: linear-gradient(
         90deg,
         #10131b,
@@ -91,7 +89,7 @@ body {
 .campo-busca {
     display: flex;
     align-items: center;
-    margin-bottom: 30px; 
+    margin-bottom: 30px;
 
     width: 300px;
     height: 45px;
