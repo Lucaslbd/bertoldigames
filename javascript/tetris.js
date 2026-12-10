@@ -106,6 +106,12 @@ let somAtivo = true;
 
 let audioContext = null;
 
+let animacaoNivelAtiva = false;
+let tempoAnimacaoNivel = 0;
+let nivelAnimacao = 1;
+
+const DURACAO_ANIMACAO_NIVEL = 1200;
+
 // ======================================
 // ELEMENTOS
 // ======================================
@@ -198,7 +204,7 @@ function somQueda() {
 function somLinha() {
 
     tocarSom(520, 0.12, "square");
-    
+
     setTimeout(() => {
         tocarSom(700, 0.15, "square");
     }, 100);
@@ -222,6 +228,82 @@ function somNivel() {
     setTimeout(() => tocarSom(700, 0.12), 120);
 
     setTimeout(() => tocarSom(950, 0.25), 240);
+
+}
+
+// ======================================
+// ANIMAÇÃO DE MUDANÇA DE NÍVEL
+// ======================================
+
+function iniciarAnimacaoNivel(novoNivel) {
+
+    nivelAnimacao = novoNivel;
+
+    tempoAnimacaoNivel = performance.now();
+
+    animacaoNivelAtiva = true;
+
+}
+
+function desenharAnimacaoNivel() {
+
+    if (!animacaoNivelAtiva) return;
+
+    const tempoAtual = performance.now();
+
+    const progresso =
+        (tempoAtual - tempoAnimacaoNivel) / DURACAO_ANIMACAO_NIVEL;
+
+    if (progresso >= 1) {
+
+        animacaoNivelAtiva = false;
+
+        return;
+
+    }
+
+    const opacidade = Math.sin(progresso * Math.PI);
+
+    let escala;
+
+    if (progresso < 0.3) {
+
+        escala = 0.6 + (progresso / 0.3) * 0.6;
+
+    } else {
+
+        escala = 1.2 - ((progresso - 0.3) / 0.7) * 0.2;
+
+    }
+
+    ctx.save();
+
+    ctx.globalAlpha = opacidade;
+
+    const centroX = canvas.width / 2;
+    const centroY = canvas.height / 2;
+
+    ctx.translate(centroX, centroY);
+
+    ctx.scale(escala, escala);
+
+    ctx.fillStyle = "rgba(5, 8, 14, 0.85)";
+
+    ctx.fillRect(-130, -42, 260, 84);
+
+    ctx.fillStyle = "#00e5ff";
+
+    ctx.font = "bold 38px Arial";
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.shadowColor = "#00e5ff";
+    ctx.shadowBlur = 20;
+
+    ctx.fillText("NÍVEL " + nivelAnimacao + "!", 0, 0);
+
+    ctx.restore();
 
 }
 
@@ -437,6 +519,8 @@ function verificarLinhas() {
             nivel = novoNivel;
 
             somNivel();
+
+            iniciarAnimacaoNivel(nivel);
 
         }
 
@@ -760,6 +844,8 @@ function desenhar() {
     desenharTabuleiro();
 
     desenharPeca();
+
+    desenharAnimacaoNivel();
 
 }
 
