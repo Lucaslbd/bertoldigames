@@ -594,7 +594,7 @@ body {
         font-size: inherit;
     }
 
-    /* BOTÕES */
+    /* BOTÕES LATERAIS */
 
     .botao {
         width: 100%;
@@ -612,7 +612,7 @@ body {
         display: block;
 
         width: 100%;
-        margin-top: 0;
+        margin-top: 2px;
     }
 
     .linha-controles {
@@ -620,21 +620,21 @@ body {
 
         justify-content: center;
 
-        gap: 5px;
-        margin-bottom: 5px;
+        gap: 8px;
+        margin-bottom: 7px;
     }
 
     .controles button {
-        width: clamp(30px, 10vw, 48px);
-        height: clamp(30px, 10vw, 42px);
+        width: clamp(42px, 12vw, 55px);
+        height: clamp(42px, 12vw, 50px);
 
         background: #181d29;
         color: #00aaff;
 
         border: 1px solid #26354c;
-        border-radius: 6px;
+        border-radius: 7px;
 
-        font-size: 18px;
+        font-size: 23px;
         font-weight: bold;
 
         cursor: pointer;
@@ -649,9 +649,11 @@ body {
 
     .controles .botao-drop {
         width: 100%;
-        max-width: 150px;
+        max-width: 175px;
 
-        font-size: 9px;
+        height: 45px;
+
+        font-size: 11px;
     }
 
 }
