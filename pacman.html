@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pac-Man - BertoldiGames</title>
+    <link rel="stylesheet" href="css/pacman.css">
+</head>
+<body>
+    <header class="topo">
+        <a href="index.html" class="voltar">← BertoldiGames</a>
+        <h1 class="titulo-topo">PAC-MAN</h1>
+        <div class="espacador"></div>
+    </header>
+
+    <main class="container">
+        <p class="subtitulo">Coma todas as bolinhas e fuja dos fantasmas!</p>
+
+        <section class="area-jogo">
+            <aside class="painel lateral">
+                <div class="card-info"><span>PONTUAÇÃO</span><strong id="pontuacao">0</strong></div>
+                <div class="card-info"><span>RECORDE</span><strong id="recorde">0</strong></div>
+                <div class="card-info"><span>VIDAS</span><strong id="vidas">3</strong></div>
+                <div class="card-info"><span>NÍVEL</span><strong id="nivel">1</strong></div>
+            </aside>
+
+            <div class="jogo-centro">
+                <div class="tabuleiro-container">
+                   <canvas id="tabuleiro" width="570" height="660"></canvas>
+                    <div id="mensagem" class="mensagem">
+                        <h2 id="tituloMensagem">PAC-MAN</h2>
+                        <p id="textoMensagem">Prepare-se para comer todas as bolinhas!</p>
+                        <button id="btnIniciar">JOGAR</button>
+                    </div>
+                </div>
+
+                <section class="controles" aria-label="Controles direcionais">
+                    <div class="linha-controles">
+                        <button data-acao="up" aria-label="Cima">▲</button>
+                    </div>
+                    <div class="linha-controles">
+                        <button data-acao="left" aria-label="Esquerda">◀</button>
+                        <button data-acao="down" aria-label="Baixo">▼</button>
+                        <button data-acao="right" aria-label="Direita">▶</button>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="painel lateral-direita">
+                <section class="instrucoes">
+                    <h3>CONTROLES</h3>
+                    <div><span>↑ ↓ ← →</span>Movimentar</div>
+                    <div><span>W A S D</span>Movimentar</div>
+                    <div><span>P / ESC</span>Pausar</div>
+                </section>
+                <div class="legenda">
+                    <span class="legenda-item"><i class="ponto"></i> Bolinha: 10 pts</span>
+                    <span class="legenda-item"><i class="superponto"></i> Super: 50 pts</span>
+                    <span class="legenda-item"><i class="fantasma"></i> Fantasmas</span>
+                </div>
+                <button id="btnPausar" class="botao">PAUSAR</button>
+                <button id="btnReiniciar" class="botao">REINICIAR</button>
+                <button id="btnSom" class="botao">SOM: ON</button>
+            </aside>
+        </section>
+        <p class="dica-mobile">No celular, use os botões direcionais para movimentar o Pac-Man.</p>
+    </main>
+
+    <script src="javascript/pacman.js"></script>
+</body>
+</html>
