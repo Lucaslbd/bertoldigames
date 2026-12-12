@@ -1,5 +1,9 @@
 /* CONFIGURAÇÕES GERAIS */
-* { margin: 0; padding: 0; box-sizing: border-box; }
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
 
 html, body {
     width: 100%;
@@ -35,7 +39,9 @@ body {
     transition: 0.2s;
 }
 
-.voltar:hover { color: #ffffff; }
+.voltar:hover {
+    color: #ffffff;
+}
 
 .titulo-topo {
     position: absolute;
@@ -48,7 +54,9 @@ body {
     white-space: nowrap;
 }
 
-.espacador { width: 110px; }
+.espacador {
+    width: 110px;
+}
 
 /* CONTAINER */
 .container {
@@ -65,6 +73,7 @@ body {
     font-size: 14px;
 }
 
+/* ÁREA DO JOGO */
 .area-jogo {
     display: grid;
     grid-template-columns: 145px minmax(0, 560px) 145px;
@@ -81,7 +90,10 @@ body {
     min-width: 0;
 }
 
-.card-info, .instrucoes, .legenda {
+/* PAINÉIS DE INFORMAÇÃO */
+.card-info,
+.instrucoes,
+.legenda {
     background: #181d29;
     border: 1px solid #26354c;
     border-radius: 8px;
@@ -106,7 +118,10 @@ body {
 }
 
 /* TABULEIRO */
-.jogo-centro { width: 100%; min-width: 0; }
+.jogo-centro {
+    width: 100%;
+    min-width: 0;
+}
 
 .tabuleiro-container {
     position: relative;
@@ -169,7 +184,9 @@ body {
     transform: scale(1.05);
 }
 
-.escondido { display: none !important; }
+.escondido {
+    display: none !important;
+}
 
 /* INSTRUÇÕES */
 .instrucoes h3 {
@@ -189,13 +206,16 @@ body {
     border-bottom: 1px solid #26354c;
 }
 
-.instrucoes div:last-child { border-bottom: none; }
+.instrucoes div:last-child {
+    border-bottom: none;
+}
 
 .instrucoes span {
     color: #ffffff;
     font-weight: bold;
 }
 
+/* LEGENDA */
 .legenda {
     display: flex;
     flex-direction: column;
@@ -210,7 +230,8 @@ body {
     font-size: 10px;
 }
 
-.ponto, .superponto {
+.ponto,
+.superponto {
     display: inline-block;
     width: 7px;
     height: 7px;
@@ -251,25 +272,35 @@ body {
 }
 
 /* CONTROLES MOBILE */
-.controles, .dica-mobile { display: none; }
+.controles,
+.dica-mobile {
+    display: none;
+}
 
 /* DESKTOP COM MENOR ALTURA */
 @media (min-width: 701px) and (max-height: 850px) {
+
     .container {
         padding-top: 8px;
         padding-bottom: 8px;
     }
 
-    .subtitulo { margin-bottom: 10px; }
+    .subtitulo {
+        margin-bottom: 10px;
+    }
 
     .area-jogo {
         grid-template-columns: 130px minmax(0, min(510px, calc((100dvh - 125px) * 28 / 31))) 130px;
         gap: 14px;
     }
 
-    .painel { gap: 8px; }
+    .painel {
+        gap: 8px;
+    }
 
-    .card-info { padding: 9px; }
+    .card-info {
+        padding: 9px;
+    }
 
     .card-info strong {
         font-size: 21px;
@@ -279,6 +310,7 @@ body {
 
 /* TABLETS */
 @media (min-width: 701px) and (max-width: 950px) {
+
     .area-jogo {
         grid-template-columns: minmax(105px, 130px) minmax(0, 500px) minmax(105px, 130px);
         gap: 12px;
@@ -287,6 +319,7 @@ body {
 
 /* CELULARES */
 @media (max-width: 700px) {
+
     .topo {
         height: 55px;
         padding: 0 10px;
@@ -297,109 +330,78 @@ body {
         letter-spacing: 3px;
     }
 
-    .voltar { font-size: 11px; }
+    .voltar {
+        font-size: 11px;
+    }
 
-    .container { padding: 10px 5px; }
+    .container {
+        padding: 10px 8px;
+    }
 
     .subtitulo {
         font-size: 12px;
-        margin-bottom: 9px;
+        margin-bottom: 10px;
     }
+
+    /* ORGANIZAÇÃO PRINCIPAL */
 
     .area-jogo {
         display: grid;
-        grid-template-columns: minmax(0, 0.85fr) minmax(0, 3.4fr) minmax(0, 0.95fr);
+
+        grid-template-columns: 1fr 1fr;
+
         grid-template-areas:
-            "lateral tabuleiro direita"
-            ". controles .";
-        gap: 6px;
+            "tabuleiro tabuleiro"
+            "lateral direita";
+
+        gap: 12px;
+
         width: 100%;
         align-items: start;
     }
 
-    .lateral {
-        grid-area: lateral;
-        gap: 6px;
+    /* TABULEIRO E CONTROLES */
+
+    .jogo-centro {
+        grid-area: tabuleiro;
+
+        width: 100%;
+
+        display: flex;
+        flex-direction: column;
+        align-items: center;
     }
-
-    .card-info { padding: 7px 2px; }
-
-    .card-info span {
-        font-size: clamp(6px, 1.7vw, 9px);
-        letter-spacing: 0;
-    }
-
-    .card-info strong {
-        font-size: clamp(13px, 3.5vw, 19px);
-        margin-top: 4px;
-    }
-
-    .jogo-centro { grid-area: tabuleiro; }
 
     .tabuleiro-container {
-        width: 100%;
-        max-width: 500px;
+        width: min(100%, 420px, calc((100dvh - 280px) * 0.875));
+        max-width: 420px;
+
+        aspect-ratio: 28 / 32;
+
+        margin: auto;
     }
 
-    .lateral-direita {
-        grid-area: direita;
-        gap: 6px;
-    }
-
-    .instrucoes { padding: 5px 3px; }
-
-    .instrucoes h3 { font-size: 8px; }
-
-    .instrucoes div {
-        font-size: clamp(6px, 1.5vw, 8px);
-        padding: 5px 0;
-    }
-
-    .legenda {
-        padding: 5px 3px;
-        gap: 7px;
-    }
-
-    .legenda span {
-        font-size: clamp(6px, 1.4vw, 8px);
-        gap: 3px;
-    }
-
-    .ponto {
-        width: 5px;
-        height: 5px;
-    }
-
-    .superponto {
-        width: 7px;
-        height: 7px;
-    }
-
-    .botao {
-        padding: 7px 2px;
-        font-size: clamp(6px, 1.5vw, 9px);
-    }
-
-    /* CONTROLES DIRECIONAIS MAIORES */
+    /* CONTROLES DIRECIONAIS */
 
     .controles {
-        grid-area: controles;
         display: block;
+
         width: 100%;
-        margin-top: 7px;
+        margin-top: 12px;
+
         touch-action: none;
     }
 
     .linha-controles {
         display: flex;
         justify-content: center;
-        gap: 8px;
+        gap: 10px;
         margin-bottom: 8px;
     }
 
     .controles button {
-        width: clamp(48px, 15vw, 68px);
-        height: clamp(48px, 15vw, 68px);
+        width: clamp(50px, 15vw, 68px);
+        height: clamp(50px, 15vw, 68px);
 
         background: #181d29;
         color: #00aaff;
@@ -411,6 +413,7 @@ body {
         font-weight: bold;
 
         cursor: pointer;
+
         touch-action: none;
         user-select: none;
         -webkit-user-select: none;
@@ -421,25 +424,106 @@ body {
         color: white;
     }
 
+    /* PAINEL ESQUERDO */
+
+    .lateral {
+        grid-area: lateral;
+        gap: 8px;
+    }
+
+    .card-info {
+        padding: 12px 5px;
+    }
+
+    .card-info span {
+        font-size: 10px;
+        letter-spacing: 0;
+    }
+
+    .card-info strong {
+        font-size: 22px;
+        margin-top: 5px;
+    }
+
+    /* PAINEL DIREITO */
+
+    .lateral-direita {
+        grid-area: direita;
+        gap: 8px;
+    }
+
+    .instrucoes {
+        padding: 10px;
+    }
+
+    .instrucoes h3 {
+        font-size: 11px;
+    }
+
+    .instrucoes div {
+        font-size: 9px;
+        padding: 6px 0;
+    }
+
+    .legenda {
+        padding: 10px;
+        gap: 8px;
+    }
+
+    .legenda span {
+        font-size: 9px;
+        gap: 5px;
+    }
+
+    .botao {
+        padding: 10px 5px;
+        font-size: 10px;
+    }
+
+    /* DICA MOBILE */
+
     .dica-mobile {
         display: block;
+
         color: #718096;
         font-size: 10px;
+
         text-align: center;
-        margin-top: 5px;
+        margin-top: 10px;
     }
 }
 
 /* CELULARES PEQUENOS */
 @media (max-width: 380px) {
-    .area-jogo { gap: 4px; }
 
     .container {
-        padding-left: 3px;
-        padding-right: 3px;
+        padding-left: 5px;
+        padding-right: 5px;
     }
 
-    .card-info { padding: 6px 1px; }
+    .area-jogo {
+        gap: 9px;
+    }
 
-    .botao { font-size: 6px; }
+    .tabuleiro-container {
+        width: min(100%, calc((100dvh - 260px) * 0.875));
+    }
+
+    .card-info {
+        padding: 9px 3px;
+    }
+
+    .card-info span {
+        font-size: 9px;
+    }
+
+    .card-info strong {
+        font-size: 19px;
+    }
+
+    .controles button {
+        width: 52px;
+        height: 52px;
+        font-size: 25px;
+    }
 }
