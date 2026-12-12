@@ -18,6 +18,7 @@ let faixaExibidaNestaPartida = false;
 
 let pontuacao = 0;
 let recorde = Number(localStorage.getItem("flappyRecorde")) || 0;
+let recordeInicialPartida = recorde;
 
 elementoRecorde.textContent = recorde;
 
@@ -431,6 +432,7 @@ function iniciarJogo() {
     passarinho.asa = 0;
 
     pontuacao = 0;
+    recordeInicialPartida = recorde;
 
     canos = [];
     contadorCanos = 0;
@@ -646,7 +648,11 @@ function atualizarCanos() {
                 // A FAIXA SÓ É EXIBIDA UMA VEZ POR PARTIDA; NA PRÓXIMA PARTIDA,
                 // PODERÁ APARECER NOVAMENTE SE O RECORDE FOR SUPERADO.
 
-                if (recordeAnterior > 0 && !faixaExibidaNestaPartida) {
+                if (
+                    recordeInicialPartida > 0 &&
+                    pontuacao > recordeInicialPartida &&
+                    !faixaExibidaNestaPartida
+                ) {
                     exibirNovoRecorde();
                     return;
                 }
