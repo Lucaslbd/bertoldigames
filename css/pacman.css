@@ -246,6 +246,16 @@ body {
     box-shadow: 0 0 8px #f4c7a1;
 }
 
+/* FANTASMA DA LEGENDA */
+.fantasma {
+    display: inline-block;
+    width: 11px;
+    height: 12px;
+    background: #ff334f;
+    border-radius: 6px 6px 2px 2px;
+    flex-shrink: 0;
+}
+
 .cereja {
     color: #ff334f;
     font-size: 17px;
@@ -344,10 +354,8 @@ body {
     }
 
     /* ORGANIZAÇÃO PRINCIPAL */
-
     .area-jogo {
         display: grid;
-
         grid-template-columns: 1fr 1fr;
 
         grid-template-areas:
@@ -355,13 +363,11 @@ body {
             "lateral direita";
 
         gap: 12px;
-
         width: 100%;
         align-items: start;
     }
 
     /* TABULEIRO E CONTROLES */
-
     .jogo-centro {
         grid-area: tabuleiro;
 
@@ -373,16 +379,14 @@ body {
     }
 
     .tabuleiro-container {
-        width: min(100%, 420px, calc((100dvh - 280px) * 0.875));
+        width: min(100%, 420px);
         max-width: 420px;
 
         aspect-ratio: 28 / 32;
-
         margin: auto;
     }
 
     /* CONTROLES DIRECIONAIS */
-
     .controles {
         display: block;
 
@@ -425,7 +429,6 @@ body {
     }
 
     /* PAINEL ESQUERDO */
-
     .lateral {
         grid-area: lateral;
         gap: 8px;
@@ -446,7 +449,6 @@ body {
     }
 
     /* PAINEL DIREITO */
-
     .lateral-direita {
         grid-area: direita;
         gap: 8px;
@@ -481,7 +483,6 @@ body {
     }
 
     /* DICA MOBILE */
-
     .dica-mobile {
         display: block;
 
@@ -503,10 +504,6 @@ body {
 
     .area-jogo {
         gap: 9px;
-    }
-
-    .tabuleiro-container {
-        width: min(100%, calc((100dvh - 260px) * 0.875));
     }
 
     .card-info {
