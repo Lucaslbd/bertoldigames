@@ -404,3 +404,36 @@ footer {
 
     filter: drop-shadow(0 0 12px rgba(255, 223, 0, 0.5));
 }
+
+/* CARD FLAPPY BIRD */
+
+.imagem-jogo.flappybird {
+    background: linear-gradient(
+        180deg,
+        #55c9ed,
+        #a4e7f5 65%,
+        #75c943 65%,
+        #75c943
+    );
+
+    overflow: hidden;
+}
+
+.imagem-jogo.flappybird span {
+    font-size: 75px;
+    letter-spacing: 0;
+
+    filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.3));
+
+    animation: flappyVoar 1.5s ease-in-out infinite;
+}
+
+@keyframes flappyVoar {
+    0%, 100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-12px);
+    }
+}

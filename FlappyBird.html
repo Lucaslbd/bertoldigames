@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Flappy Bird - BertoldiGames</title>
+
+    <link rel="stylesheet" href="css/FlappyBird.css">
+</head>
+
+<body>
+
+    <header class="topo">
+
+        <a href="index.html" class="voltar">
+            ← BertoldiGames
+        </a>
+
+        <h1>FLAPPY BIRD</h1>
+
+    </header>
+
+    <main>
+
+        <section class="jogo-container">
+
+            <div class="area-jogo">
+
+                <canvas id="canvasJogo" width="360" height="600">
+                </canvas>
+
+                <div id="mensagem" class="mensagem">
+                    <h2>FLAPPY BIRD</h2>
+                    <p>Prepare-se para voar!</p>
+                    <button id="btnIniciar">JOGAR</button>
+                </div>
+
+            </div>
+
+            <aside class="painel-info">
+
+                <div class="painel-coluna painel-principal">
+
+                    <div class="informacao-item">
+                        <span>PONTUAÇÃO</span>
+                        <strong id="pontuacao">0</strong>
+                    </div>
+
+                    <div class="informacao-item">
+                        <span>RECORDE</span>
+                        <strong id="recorde">0</strong>
+                    </div>
+
+                    <div class="instrucoes">
+                        <h3>CONTROLES</h3>
+                        <p>ESPAÇO ou CLIQUE</p>
+                        <p>Toque para fazer o passarinho voar.</p>
+                    </div>
+
+                </div>
+
+                <div class="painel-coluna painel-secundario">
+
+                    <div class="painel-extra personagens">
+                        <h3>PERSONAGEM</h3>
+                        <label for="seletorPassarinho">Escolha seu passarinho:</label>
+                        <select id="seletorPassarinho" aria-label="Escolher passarinho"></select>
+                        <p class="dica-personagem">Novos personagens são desbloqueados conforme seu recorde.</p>
+                    </div>
+
+                    <div class="painel-extra">
+                        <h3>ÁUDIO</h3>
+                        <button type="button" id="btnSomAmbiente">SOM AMBIENTE: LIGADO</button>
+                    </div>
+
+                    <div class="painel-extra estatisticas">
+                        <h3>ESTATÍSTICAS</h3>
+                        <p><span>Partidas</span><strong id="totalPartidas">0</strong></p>
+                        <p><span>Canos</span><strong id="totalCanos">0</strong></p>
+                        <p><span>Média</span><strong id="mediaPontuacao">0</strong></p>
+                    </div>
+
+                </div>
+
+            </aside>
+
+        </section>
+
+    </main>
+
+    <div id="avisoConquista" class="aviso-conquista" aria-live="polite"></div>
+
+    <script src="javascript/FlappyBird.js"></script>
+
+</body>
+
+</html>
