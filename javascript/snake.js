@@ -11,7 +11,24 @@ const btnIniciar = document.getElementById("btnIniciar");
 const btnReiniciar = document.getElementById("btnReiniciar");
 const btnPausar = document.getElementById("btnPausar");
 
-const nivelDificuldade = document.getElementById("nivelDificuldade");
+// A seleção de dificuldade foi substituída por fases automáticas.
+const informacoes = document.querySelector(".informacoes");
+const faseElemento = document.createElement("div");
+faseElemento.innerHTML = '<span>FASE</span><strong id="faseAtual">1</strong>';
+informacoes.appendChild(faseElemento);
+const faseNumeroElemento = faseElemento.querySelector("#faseAtual");
+
+// MARCADOR DE FRUTAS QUE FALTAM PARA AVANCAR
+const frutasRestantesElemento = document.createElement("div");
+frutasRestantesElemento.innerHTML = '<span>FRUTAS RESTANTES</span><strong id="frutasRestantes">5</strong>';
+informacoes.appendChild(frutasRestantesElemento);
+const frutasRestantesNumeroElemento = frutasRestantesElemento.querySelector("#frutasRestantes");
+
+function atualizarMarcadorFrutas() {
+    if (frutasRestantesNumeroElemento) {
+        frutasRestantesNumeroElemento.textContent = Math.max(0, frutasParaAvancar - frutasNaFase);
+    }
+}
 
 const botoesDirecionais = document.querySelectorAll(".direcional");
 
@@ -21,6 +38,28 @@ const TAMANHO = 25;
 
 const COLUNAS = canvas.width / TAMANHO;
 const LINHAS = canvas.height / TAMANHO;
+
+// RIO E PONTE
+// O rio atravessa o tabuleiro horizontalmente.
+// A ponte ocupa quatro colunas e permite a travessia.
+
+const RIO_INICIO_Y = 17;
+const RIO_FIM_Y = 18;
+
+const PONTE_INICIO_X = 16;
+const PONTE_FIM_X = 19;
+
+function ehRio(x, y) {
+    return y >= RIO_INICIO_Y && y <= RIO_FIM_Y;
+}
+
+function ehPonte(x, y) {
+    return (
+        ehRio(x, y) &&
+        x >= PONTE_INICIO_X &&
+        x <= PONTE_FIM_X
+    );
+}
 
 const LIMITE_VELOCIDADE = 50;
 
@@ -32,34 +71,109 @@ let recorde = Number(localStorage.getItem(CHAVE_RECORDE)) || 0;
 
 recordeElemento.textContent = recorde;
 
-// CONFIGURAÇÕES DAS DIFICULDADES
+// FASES INFINITAS E CENÁRIOS ALEATÓRIOS
+let fase = 1;
+let frutasNaFase = 0;
+let frutasParaAvancar = 5;
+let tipoCenario = "grama";
+let carros = [];
+let contadorCarros = 0;
 
-const dificuldades = {
+// GERA UM CENÁRIO NOVO A CADA FASE.
+function criarFase() {
+    const opcoes = ["grama", "rio", "estrada"];
+    tipoCenario = opcoes[Math.floor(Math.random() * opcoes.length)];
+    cenarioAtual = tipoCenario;
+    paredes = [];
+    carros = [];
 
-    facil: {
-        velocidade: 130,
-        paredes: []
-    },
+    const quantidade = Math.min(5 + fase * 2, 70);
+    let tentativas = 0;
 
-    normal: {
-        velocidade: 110,
-        paredes: [
-            ...criarParedeHorizontal(10, 7, 18),
-            ...criarParedeHorizontal(10, 22, 18)
-        ]
-    },
+    while (paredes.length < quantidade && tentativas < quantidade * 30) {
+        tentativas++;
+        const x = Math.floor(Math.random() * COLUNAS);
+        const y = Math.floor(Math.random() * LINHAS);
 
-    dificil: {
-        velocidade: 85,
-        paredes: [
-            ...criarParedeHorizontal(10, 7, 18),
-            ...criarParedeHorizontal(10, 22, 18),
-            ...criarParedeVertical(7, 14, 19),
-            ...criarParedeVertical(22, 10, 15)
-        ]
+        // Mantém a área inicial da cobra livre.
+        if (x >= 3 && x <= 10 && y >= 7 && y <= 13) continue;
+        if (cenarioAtual === "rio" && ehRio(x, y)) continue;
+        if (cenarioAtual === "estrada" && y >= 15 && y <= 20) continue;
+        if (paredes.some(p => p.x === x && p.y === y)) continue;
+
+        paredes.push({
+            x, y,
+            tipo: Math.random() < 0.62 ? "arvore" : "pedra"
+        });
     }
 
-};
+    if (cenarioAtual === "estrada") {
+        carros = [
+            { x: 0, y: 16, largura: 3, direcao: 1, cor: "#e74c3c", velocidade: 1 },
+            { x: 20, y: 18, largura: 3, direcao: -1, cor: "#f1c40f", velocidade: 1 }
+        ];
+    }
+
+    if (faseNumeroElemento) faseNumeroElemento.textContent = fase;
+    atualizarMarcadorFrutas();
+}
+
+function avancarFase() {
+    fase++;
+    frutasNaFase = 0;
+    frutasParaAvancar *= 2;
+    atualizarMarcadorFrutas();
+    cobrinha = [
+        { x: 7, y: 10 },
+        { x: 6, y: 10 },
+        { x: 5, y: 10 }
+    ];
+    direcao = "direita";
+    proximaDirecao = "direita";
+    criarFase();
+    gerarComida();
+    tocarSom(660, 0.16, "sine", 0.07);
+    setTimeout(() => tocarSom(880, 0.2, "sine", 0.06), 150);
+    mensagem.querySelector("h2").textContent = "FASE " + fase;
+    mensagem.querySelector("p").textContent =
+        "Novo cenário! Coma " + frutasParaAvancar + " frutas para avançar. Pressione ESPAÇO.";
+    mensagem.classList.remove("oculto");
+    jogoAtivo = false;
+    clearInterval(intervalo);
+    contagemAtiva = false;
+    aguardandoEnter = true;
+    btnIniciar.textContent = "CONTINUAR";
+    desenhar();
+}
+
+function moverCarros() {
+    contadorCarros++;
+    if (contadorCarros % 2 !== 0) return;
+    carros.forEach(c => {
+        c.x += c.direcao;
+        if (c.direcao > 0 && c.x > COLUNAS) c.x = -c.largura;
+        if (c.direcao < 0 && c.x < -c.largura) c.x = COLUNAS;
+    });
+}
+
+function desenharCarro(carro) {
+    const x = carro.x * TAMANHO;
+    const y = carro.y * TAMANHO + 3;
+    const w = carro.largura * TAMANHO - 3;
+    ctx.fillStyle = "rgba(0,0,0,.35)";
+    ctx.fillRect(x + 2, y + 4, w, 18);
+    ctx.fillStyle = carro.cor;
+    ctx.beginPath();
+    ctx.roundRect(x + 1, y, w, 17, 5);
+    ctx.fill();
+    ctx.fillStyle = "#bfe8f5";
+    ctx.fillRect(x + 9, y + 3, Math.max(8, w - 20), 10);
+    ctx.fillStyle = "#222";
+    ctx.fillRect(x + 5, y - 2, 7, 4);
+    ctx.fillRect(x + w - 12, y - 2, 7, 4);
+    ctx.fillRect(x + 5, y + 15, 7, 4);
+    ctx.fillRect(x + w - 12, y + 15, 7, 4);
+}
 
 // CRIAR PAREDES HORIZONTAIS
 
@@ -112,12 +226,14 @@ let proximaDirecao = "direita";
 
 let comida = {
     x: 10,
-    y: 10
+    y: 10,
+    tipo: "maca"
 };
 
 // PAREDES
 
 let paredes = [];
+let cenarioAtual = "grama";
 
 // PONTUAÇÃO
 
@@ -255,11 +371,24 @@ document.addEventListener("keydown", function(event) {
         "ArrowDown",
         "ArrowLeft",
         "ArrowRight",
-        "Enter"
+        "Enter",
+        " " 
     ];
 
     if (teclas.includes(event.key)) {
         event.preventDefault();
+    }
+
+    // ESPAÇO inicia a partida ou a próxima fase; ENTER mantém pausa/continuação.
+    if (event.code === "Space" || event.key === " ") {
+        iniciarAudio();
+        if (aguardandoEnter) {
+            iniciarPartida();
+        } else if (!jogoAtivo && !jogoPausado && !contagemAtiva) {
+            iniciarJogo();
+            iniciarPartida();
+        }
+        return;
     }
 
     // ENTER: INICIAR, PAUSAR OU CONTINUAR
@@ -373,21 +502,16 @@ function iniciarJogo() {
 
     if (jogoAtivo || aguardandoEnter || contagemAtiva) return;
 
-    const dificuldadeEscolhida =
-        dificuldades[nivelDificuldade.value];
-
-    velocidade = dificuldadeEscolhida.velocidade;
+    fase = 1;
+    frutasNaFase = 0;
+    frutasParaAvancar = 5;
+    atualizarMarcadorFrutas();
+    velocidade = 130;
+    criarFase();
 
     jogoPausado = false;
 
     btnPausar.textContent = "PAUSAR";
-
-    // CARREGAR PAREDES DA DIFICULDADE
-
-    paredes = dificuldadeEscolhida.paredes.map(p => ({
-        x: p.x,
-        y: p.y
-    }));
 
     // POSIÇÃO INICIAL DA COBRINHA
 
@@ -405,6 +529,7 @@ function iniciarJogo() {
     pontuacao = 0;
 
     pontuacaoElemento.textContent = pontuacao;
+    faseNumeroElemento.textContent = fase;
 
     gerarComida();
 
@@ -412,17 +537,13 @@ function iniciarJogo() {
 
     aguardandoEnter = true;
 
-    nivelDificuldade.disabled = true;
-
-    nivelDificuldade.style.display = "none";
-
     btnIniciar.style.display = "block";
     btnIniciar.textContent = "COMEÇAR PARTIDA";
 
     mensagem.querySelector("h2").textContent = "PREPARE-SE!";
 
     mensagem.querySelector("p").textContent =
-        "Clique no botão ou pressione ENTER";
+        "Fase 1 • Coma 5 frutas para avançar • Pressione ESPAÇO";
 
     desenhar();
 
@@ -610,6 +731,25 @@ function atualizar() {
 
     }
 
+    // COLISÃO COM O RIO: SOMENTE A PONTE É SEGURA
+
+    if (cenarioAtual === "rio" && ehRio(cabeca.x, cabeca.y) && !ehPonte(cabeca.x, cabeca.y)) {
+
+        finalizarJogo("VOCÊ CAIU NO RIO!");
+
+        return;
+
+    }
+
+    // Atualizar carros e verificar colisão na estrada.
+    if (cenarioAtual === "estrada") {
+        moverCarros();
+        if (carros.some(c => c.y === cabeca.y && cabeca.x >= c.x && cabeca.x < c.x + c.largura)) {
+            finalizarJogo("UM CARRO ATINGIU A COBRINHA!");
+            return;
+        }
+    }
+
     // VERIFICAR SE COMEU
 
     const comeu =
@@ -660,7 +800,8 @@ function atualizar() {
 
     if (comeu) {
 
-        pontuacao += 10;
+        // O valor de cada fruta acompanha o número da fase.
+        pontuacao += fase;
 
         pontuacaoElemento.textContent = pontuacao;
 
@@ -678,17 +819,16 @@ function atualizar() {
 
         }
 
-        // GERAR NOVA COMIDA
+        frutasNaFase++;
+        atualizarMarcadorFrutas();
 
-        gerarComida();
+        if (frutasNaFase >= frutasParaAvancar) {
+            avancarFase();
+        } else {
+            gerarComida();
+        }
 
-        // AUMENTAR VELOCIDADE
-
-        velocidade = Math.max(
-            LIMITE_VELOCIDADE,
-            velocidade - 2
-        );
-
+        velocidade = Math.max(LIMITE_VELOCIDADE, velocidade - 1);
         iniciarMovimento();
 
     } else {
@@ -704,6 +844,24 @@ function atualizar() {
     }
 
     desenhar();
+
+}
+
+function desenharSegmento(x, y, tamanho, raio, cor) {
+
+    ctx.fillStyle = cor;
+
+    ctx.beginPath();
+
+    ctx.roundRect(
+        x,
+        y,
+        tamanho,
+        tamanho,
+        raio
+    );
+
+    ctx.fill();
 
 }
 
@@ -725,7 +883,10 @@ function gerarComida() {
                 parte.x === x && parte.y === y
             );
 
-            if (!ocupadaCobrinha && !ocupadaParede) {
+            const ocupadaRio = cenarioAtual === "rio" && ehRio(x, y);
+
+            const ocupadaCarro = carros.some(c => c.y === y && x >= c.x && x < c.x + c.largura);
+            if (!ocupadaCobrinha && !ocupadaParede && !ocupadaRio && !ocupadaCarro) {
 
                 posicoesLivres.push({
                     x: x,
@@ -752,106 +913,660 @@ function gerarComida() {
         Math.random() * posicoesLivres.length
     );
 
-    comida = posicoesLivres[indice];
+    comida = {
+        ...posicoesLivres[indice],
+        tipo: ["maca", "banana", "uva"][Math.floor(Math.random() * 3)]
+    };
 
 }
+// CENÁRIO - FLORESTA
+function desenharCenario() {
+
+    // Fundo com variação de tons
+    const fundo = ctx.createLinearGradient(
+        0, 0,
+        canvas.width, canvas.height
+    );
+
+    fundo.addColorStop(0, "#245b32");
+    fundo.addColorStop(0.5, "#347a3c");
+    fundo.addColorStop(1, "#1d502b");
+
+    ctx.fillStyle = fundo;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // GRAMA
+    const coresGrama = [
+        "#397d3d",
+        "#36763a",
+        "#3c8241",
+        "#34743a",
+        "#3a7a3e"
+    ];
+
+    for (let x = 0; x < COLUNAS; x++) {
+
+        for (let y = 0; y < LINHAS; y++) {
+
+            const variacao = (x * 17 + y * 31) % coresGrama.length;
+
+            ctx.fillStyle = coresGrama[variacao];
+
+            ctx.fillRect(
+                x * TAMANHO,
+                y * TAMANHO,
+                TAMANHO,
+                TAMANHO
+            );
+
+            // Pequenos detalhes da vegetação
+            if ((x * 13 + y * 7) % 4 === 0) {
+
+                ctx.strokeStyle = "rgba(170, 230, 120, 0.25)";
+                ctx.lineWidth = 1;
+
+                ctx.beginPath();
+
+                ctx.moveTo(
+                    x * TAMANHO + 6,
+                    y * TAMANHO + 17
+                );
+
+                ctx.lineTo(
+                    x * TAMANHO + 9,
+                    y * TAMANHO + 12
+                );
+
+                ctx.moveTo(
+                    x * TAMANHO + 13,
+                    y * TAMANHO + 18
+                );
+
+                ctx.lineTo(
+                    x * TAMANHO + 15,
+                    y * TAMANHO + 13
+                );
+
+                ctx.stroke();
+            }
+        }
+    }
+
+    // RIO E PONTE: aparecem somente na dificuldade normal.
+    if (cenarioAtual === "rio") {
+    const rioY = RIO_INICIO_Y * TAMANHO;
+    const alturaRio = (RIO_FIM_Y - RIO_INICIO_Y + 1) * TAMANHO;
+
+    // Água com profundidade e variação de azul
+    const agua = ctx.createLinearGradient(
+        0,
+        rioY,
+        0,
+        rioY + alturaRio
+    );
+
+    agua.addColorStop(0, "#36b9e8");
+    agua.addColorStop(0.35, "#168ac4");
+    agua.addColorStop(0.7, "#0876b5");
+    agua.addColorStop(1, "#07558d");
+
+    ctx.fillStyle = agua;
+    ctx.fillRect(0, rioY, canvas.width, alturaRio);
+
+    // Reflexos e ondas
+    for (let x = 0; x < COLUNAS; x++) {
+
+        const posX = x * TAMANHO;
+
+        ctx.strokeStyle = "rgba(190, 240, 255, 0.38)";
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+
+        ctx.moveTo(posX + 3, rioY + 10);
+        ctx.quadraticCurveTo(
+            posX + 10,
+            rioY + 5,
+            posX + 18,
+            rioY + 10
+        );
+
+        ctx.moveTo(posX + 7, rioY + 37);
+        ctx.quadraticCurveTo(
+            posX + 14,
+            rioY + 32,
+            posX + 22,
+            rioY + 37
+        );
+
+        ctx.stroke();
+    }
+
+    // MARGENS DE TERRA
+    ctx.fillStyle = "#b6a06a";
+    ctx.fillRect(0, rioY - 3, canvas.width, 3);
+    ctx.fillRect(0, rioY + alturaRio, canvas.width, 3);
+
+    // PONTE DE MADEIRA
+    const ponteX = PONTE_INICIO_X * TAMANHO;
+    const larguraPonte =
+        (PONTE_FIM_X - PONTE_INICIO_X + 1) * TAMANHO;
+
+    // Sombra da ponte
+    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.fillRect(
+        ponteX + 3,
+        rioY + 4,
+        larguraPonte,
+        alturaRio
+    );
+
+    // Estrutura da ponte
+    const madeira = ctx.createLinearGradient(
+        ponteX,
+        rioY,
+        ponteX + larguraPonte,
+        rioY
+    );
+
+    madeira.addColorStop(0, "#70401f");
+    madeira.addColorStop(0.5, "#bd854b");
+    madeira.addColorStop(1, "#70401f");
+
+    ctx.fillStyle = madeira;
+    ctx.fillRect(ponteX, rioY, larguraPonte, alturaRio);
+
+    // Tábuas individuais
+    for (let x = PONTE_INICIO_X; x <= PONTE_FIM_X; x++) {
+
+        const posX = x * TAMANHO;
+
+        ctx.fillStyle = (x % 2 === 0) ? "#c18a50" : "#a96f3b";
+
+        ctx.fillRect(
+            posX + 1,
+            rioY + 2,
+            TAMANHO - 2,
+            alturaRio - 4
+        );
+
+        ctx.strokeStyle = "#70401f";
+        ctx.lineWidth = 1;
+
+        ctx.strokeRect(
+            posX + 1,
+            rioY + 2,
+            TAMANHO - 2,
+            alturaRio - 4
+        );
+
+        // Veios da madeira
+        ctx.strokeStyle = "rgba(75, 39, 18, 0.55)";
+        ctx.beginPath();
+        ctx.moveTo(posX + 5, rioY + 12);
+        ctx.lineTo(posX + TAMANHO - 5, rioY + 12);
+        ctx.moveTo(posX + 5, rioY + 38);
+        ctx.lineTo(posX + TAMANHO - 5, rioY + 38);
+        ctx.stroke();
+    }
+
+    }
+
+    // ESTRADA E CARROS
+    if (cenarioAtual === "estrada") {
+        const estradaY = RIO_INICIO_Y * TAMANHO - 12;
+        const estradaH = TAMANHO * 4 + 24;
+        ctx.fillStyle = "#34383d";
+        ctx.fillRect(0, estradaY, canvas.width, estradaH);
+        ctx.fillStyle = "#d8c77a";
+        ctx.fillRect(0, estradaY + 3, canvas.width, 3);
+        ctx.fillRect(0, estradaY + estradaH - 6, canvas.width, 3);
+        ctx.setLineDash([22, 18]);
+        ctx.strokeStyle = "#f4e7a1";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, estradaY + estradaH / 2);
+        ctx.lineTo(canvas.width, estradaY + estradaH / 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        carros.forEach(desenharCarro);
+    }
+
+    // SOMBREAMENTO NAS BORDAS
+    const sombra = ctx.createRadialGradient(
+        canvas.width / 2,
+        canvas.height / 2,
+        250,
+        canvas.width / 2,
+        canvas.height / 2,
+        650
+    );
+
+    sombra.addColorStop(0, "rgba(0,0,0,0)");
+    sombra.addColorStop(1, "rgba(0,0,0,0.45)");
+
+    ctx.fillStyle = sombra;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // BORDA DO CENÁRIO
+    ctx.strokeStyle = "#183d23";
+    ctx.lineWidth = 8;
+
+    ctx.strokeRect(
+        3,
+        3,
+        canvas.width - 6,
+        canvas.height - 6
+    );
+}
+
 
 // DESENHAR ELEMENTOS
-
 function desenhar() {
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // FUNDO
+    // CENÁRIO
+    desenharCenario();
 
-    ctx.fillStyle = "#05080e";
-
-    ctx.fillRect(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
-
-    // GRADE
-
-    ctx.strokeStyle = "#151c29";
-    ctx.lineWidth = 1;
-
-    for (let x = 0; x <= canvas.width; x += TAMANHO) {
-
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, canvas.height);
-        ctx.stroke();
-
-    }
-
-    for (let y = 0; y <= canvas.height; y += TAMANHO) {
-
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(canvas.width, y);
-        ctx.stroke();
-
-    }
-
-    // PAREDES DO CENÁRIO
-
+    // ÁRVORES E PEDRAS DO CENÁRIO
     paredes.forEach(function(parte) {
 
-        ctx.fillStyle = "#777777";
+        const x = parte.x * TAMANHO;
+        const y = parte.y * TAMANHO;
+        const centroX = x + TAMANHO / 2;
+        const centroY = y + TAMANHO / 2;
 
-        ctx.fillRect(
-            parte.x * TAMANHO + 1,
-            parte.y * TAMANHO + 1,
-            TAMANHO - 2,
-            TAMANHO - 2
-        );
+        if (parte.tipo === "arvore") {
+            // Árvore vista de cima, maior e com silhueta de copa bem definida.
+            // Sombra projetada no gramado.
+            ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
+            ctx.beginPath();
+            ctx.ellipse(centroX + 3, centroY + 8, 17, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
 
-        ctx.strokeStyle = "#aaaaaa";
+            // Tronco marrom visível na base da copa.
+            const tronco = ctx.createLinearGradient(centroX - 5, centroY + 1, centroX + 6, centroY + 15);
+            tronco.addColorStop(0, "#d49a55");
+            tronco.addColorStop(0.45, "#89502a");
+            tronco.addColorStop(1, "#4e2c19");
+            ctx.fillStyle = tronco;
+            ctx.beginPath();
+            ctx.ellipse(centroX + 1, centroY + 8, 6, 8, -0.12, 0, Math.PI * 2);
+            ctx.fill();
 
-        ctx.strokeRect(
-            parte.x * TAMANHO + 1,
-            parte.y * TAMANHO + 1,
-            TAMANHO - 2,
-            TAMANHO - 2
-        );
+            // Contorno escuro da copa, maior que uma célula para não parecer uma bolinha.
+            const copa = ctx.createRadialGradient(centroX - 7, centroY - 9, 2, centroX, centroY - 2, 21);
+            copa.addColorStop(0, "#a9e86a");
+            copa.addColorStop(0.30, "#62b943");
+            copa.addColorStop(0.72, "#287b35");
+            copa.addColorStop(1, "#103f22");
+            ctx.fillStyle = copa;
+            ctx.beginPath();
+            ctx.arc(centroX, centroY - 3, 17, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#10391f";
+            ctx.lineWidth = 2;
+            ctx.stroke();
 
+            // Grupos de folhas sobrepostos criam uma copa irregular e reconhecível.
+            const folhas = [
+                [-8, -9, 7, "#80ce4e"], [2, -12, 7, "#91d95a"],
+                [10, -6, 7, "#4d9f39"], [-11, 1, 7, "#3d9638"],
+                [0, 1, 8, "#69b943"], [9, 5, 6, "#287b32"],
+                [-5, 8, 6, "#347f31"]
+            ];
+            folhas.forEach(function(folha) {
+                ctx.fillStyle = folha[3];
+                ctx.beginPath();
+                ctx.arc(centroX + folha[0], centroY - 3 + folha[1], folha[2], 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Pequenos brilhos nas folhas para dar volume.
+            ctx.fillStyle = "rgba(225, 255, 174, 0.78)";
+            ctx.beginPath();
+            ctx.arc(centroX - 8, centroY - 12, 2.2, 0, Math.PI * 2);
+            ctx.arc(centroX + 1, centroY - 15, 1.8, 0, Math.PI * 2);
+            ctx.arc(centroX + 8, centroY - 7, 1.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Sombra entre as folhas reforça a separação dos volumes.
+            ctx.strokeStyle = "rgba(12, 57, 27, 0.55)";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(centroX, centroY - 3, 12, 0.25, 2.65);
+            ctx.stroke();
+        } else {
+            // Pedra com volume e sombra
+            ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+            ctx.beginPath();
+            ctx.ellipse(centroX + 2, centroY + 7, 12, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            const pedra = ctx.createLinearGradient(x + 3, y + 3, x + 22, y + 23);
+            pedra.addColorStop(0, "#c5c8c8");
+            pedra.addColorStop(0.45, "#858d91");
+            pedra.addColorStop(1, "#454d52");
+            ctx.fillStyle = pedra;
+            ctx.beginPath();
+            ctx.moveTo(x + 3, y + 18);
+            ctx.lineTo(x + 6, y + 8);
+            ctx.lineTo(x + 14, y + 3);
+            ctx.lineTo(x + 22, y + 9);
+            ctx.lineTo(x + 23, y + 19);
+            ctx.lineTo(x + 15, y + 23);
+            ctx.lineTo(x + 6, y + 22);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = "#42494d";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
     });
 
-    // COMIDA
 
-    ctx.fillStyle = "#ff4747";
+    // FRUTAS: maçã, banana ou uvas.
+    const frutaX = comida.x * TAMANHO + TAMANHO / 2;
+    const frutaY = comida.y * TAMANHO + TAMANHO / 2;
 
+    ctx.fillStyle = "rgba(0,0,0,0.22)";
     ctx.beginPath();
-
-    ctx.arc(
-        comida.x * TAMANHO + TAMANHO / 2,
-        comida.y * TAMANHO + TAMANHO / 2,
-        TAMANHO / 2 - 3,
-        0,
-        Math.PI * 2
-    );
-
+    ctx.ellipse(frutaX + 1, frutaY + 9, 10, 4, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // COBRINHA
+    if (comida.tipo === "banana") {
+        // Banana curva amarela com contorno e brilho.
+        ctx.save();
+        ctx.translate(frutaX, frutaY);
+        ctx.rotate(-0.55);
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#70451b";
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(0, -1, 9, 0.15, Math.PI - 0.15);
+        ctx.stroke();
+        ctx.strokeStyle = "#ffd83d";
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.arc(0, -2, 9, 0.15, Math.PI - 0.15);
+        ctx.stroke();
+        ctx.strokeStyle = "#fff19a";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(-1, -3, 8, 0.35, 1.35);
+        ctx.stroke();
+        ctx.restore();
+    } else if (comida.tipo === "uva") {
+        // Cacho com várias uvas arredondadas.
+        const uvas = [[-5,-5],[3,-6],[-8,2],[0,2],[8,1],[-4,9],[4,9]];
+        uvas.forEach(([dx,dy], i) => {
+            const grad = ctx.createRadialGradient(frutaX + dx - 2, frutaY + dy - 2, 1, frutaX + dx, frutaY + dy, 6);
+            grad.addColorStop(0, "#e5a5ff");
+            grad.addColorStop(0.45, "#963bd0");
+            grad.addColorStop(1, "#4d176f");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(frutaX + dx, frutaY + dy, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.strokeStyle = "#397d32";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(frutaX, frutaY - 7);
+        ctx.lineTo(frutaX + 2, frutaY - 13);
+        ctx.stroke();
+        ctx.fillStyle = "#55b94b";
+        ctx.beginPath();
+        ctx.ellipse(frutaX + 6, frutaY - 11, 5, 2.5, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+    } else {
+        // Maçã vermelha.
+        const maca = ctx.createRadialGradient(frutaX - 5, frutaY - 6, 2, frutaX, frutaY, 13);
+        maca.addColorStop(0, "#ff9999");
+        maca.addColorStop(0.55, "#ff3030");
+        maca.addColorStop(1, "#a90000");
+        ctx.fillStyle = maca;
+        ctx.beginPath();
+        ctx.arc(frutaX, frutaY + 2, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#754321";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(frutaX, frutaY - 7);
+        ctx.lineTo(frutaX + 2, frutaY - 13);
+        ctx.stroke();
+        ctx.fillStyle = "#39d353";
+        ctx.beginPath();
+        ctx.ellipse(frutaX + 6, frutaY - 11, 5, 2.5, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+    }
 
+    // SOMBRA DO CORPO DA COBRINHA
     cobrinha.forEach(function(parte, indice) {
 
-        ctx.fillStyle = indice === 0
-            ? "#00aaff"
-            : "#00cc88";
+        if (indice === 0) return;
 
-        ctx.fillRect(
-            parte.x * TAMANHO + 1,
-            parte.y * TAMANHO + 1,
-            TAMANHO - 2,
-            TAMANHO - 2
+        const x = parte.x * TAMANHO;
+        const y = parte.y * TAMANHO;
+
+        ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            x + TAMANHO / 2 + 1,
+            y + TAMANHO / 2 + 2,
+            12,
+            0,
+            Math.PI * 2
         );
 
+        ctx.fill();
+
     });
+
+
+    // CORPO DA COBRINHA
+    cobrinha.forEach(function(parte, indice) {
+
+        if (indice === 0) return;
+
+        const x = parte.x * TAMANHO;
+        const y = parte.y * TAMANHO;
+
+        const gradiente = ctx.createLinearGradient(
+            x,
+            y,
+            x + TAMANHO,
+            y + TAMANHO
+        );
+
+        gradiente.addColorStop(0, "#63ff9b");
+        gradiente.addColorStop(0.5, "#00cc70");
+        gradiente.addColorStop(1, "#008f50");
+
+        desenharSegmento(
+            x + 1,
+            y + 1,
+            TAMANHO - 2,
+            9,
+            gradiente
+        );
+
+        // Brilho
+        ctx.strokeStyle = "rgba(255,255,255,0.18)";
+        ctx.lineWidth = 1;
+
+        ctx.beginPath();
+        ctx.moveTo(x + 7, y + 5);
+        ctx.lineTo(x + 16, y + 5);
+        ctx.stroke();
+
+    });
+
+
+    // CABEÇA
+    if (cobrinha.length > 0) {
+
+        const cabeca = cobrinha[0];
+
+        const x = cabeca.x * TAMANHO;
+        const y = cabeca.y * TAMANHO;
+
+        const centroX = x + TAMANHO / 2;
+        const centroY = y + TAMANHO / 2;
+
+        // Sombra
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+
+        ctx.beginPath();
+        ctx.arc(centroX + 1, centroY + 2, 12, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cabeça
+        const gradienteCabeca = ctx.createLinearGradient(
+            x,
+            y,
+            x + TAMANHO,
+            y + TAMANHO
+        );
+
+        gradienteCabeca.addColorStop(0, "#a0ffba");
+        gradienteCabeca.addColorStop(0.4, "#00ee85");
+        gradienteCabeca.addColorStop(1, "#008c50");
+
+        ctx.fillStyle = gradienteCabeca;
+
+        ctx.beginPath();
+        ctx.arc(centroX, centroY, 12, 0, Math.PI * 2);
+        ctx.fill();
+
+
+        // POSIÇÃO DOS OLHOS
+        let olhos = [];
+
+        switch (direcao) {
+
+            case "direita":
+                olhos = [
+                    [centroX + 5, centroY - 5],
+                    [centroX + 5, centroY + 5]
+                ];
+                break;
+
+            case "esquerda":
+                olhos = [
+                    [centroX - 5, centroY - 5],
+                    [centroX - 5, centroY + 5]
+                ];
+                break;
+
+            case "cima":
+                olhos = [
+                    [centroX - 5, centroY - 5],
+                    [centroX + 5, centroY - 5]
+                ];
+                break;
+
+            case "baixo":
+                olhos = [
+                    [centroX - 5, centroY + 5],
+                    [centroX + 5, centroY + 5]
+                ];
+                break;
+
+        }
+
+
+        // DESENHAR OLHOS
+        olhos.forEach(function(olho) {
+
+            ctx.fillStyle = "#ffffff";
+
+            ctx.beginPath();
+            ctx.arc(olho[0], olho[1], 3.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#111111";
+
+            ctx.beginPath();
+            ctx.arc(olho[0], olho[1], 1.8, 0, Math.PI * 2);
+            ctx.fill();
+
+        });
+
+
+        // LÍNGUA
+        if (Math.sin(Date.now() / 500) > 0.97) {
+
+            let pontaX = centroX;
+            let pontaY = centroY;
+
+            switch (direcao) {
+
+                case "direita":
+                    pontaX += 12;
+                    break;
+
+                case "esquerda":
+                    pontaX -= 12;
+                    break;
+
+                case "cima":
+                    pontaY -= 12;
+                    break;
+
+                case "baixo":
+                    pontaY += 12;
+                    break;
+
+            }
+
+            ctx.strokeStyle = "#ff4444";
+            ctx.lineWidth = 2;
+            ctx.lineCap = "round";
+
+            ctx.beginPath();
+            ctx.moveTo(pontaX, pontaY);
+
+            switch (direcao) {
+
+                case "direita":
+                    ctx.lineTo(pontaX + 6, pontaY);
+                    ctx.lineTo(pontaX + 9, pontaY - 3);
+                    ctx.moveTo(pontaX + 6, pontaY);
+                    ctx.lineTo(pontaX + 9, pontaY + 3);
+                    break;
+
+                case "esquerda":
+                    ctx.lineTo(pontaX - 6, pontaY);
+                    ctx.lineTo(pontaX - 9, pontaY - 3);
+                    ctx.moveTo(pontaX - 6, pontaY);
+                    ctx.lineTo(pontaX - 9, pontaY + 3);
+                    break;
+
+                case "cima":
+                    ctx.lineTo(pontaX, pontaY - 6);
+                    ctx.lineTo(pontaX - 3, pontaY - 9);
+                    ctx.moveTo(pontaX, pontaY - 6);
+                    ctx.lineTo(pontaX + 3, pontaY - 9);
+                    break;
+
+                case "baixo":
+                    ctx.lineTo(pontaX, pontaY + 6);
+                    ctx.lineTo(pontaX - 3, pontaY + 9);
+                    ctx.moveTo(pontaX, pontaY + 6);
+                    ctx.lineTo(pontaX + 3, pontaY + 9);
+                    break;
+
+            }
+
+            ctx.stroke();
+
+        }
+
+    }
 
 }
 
@@ -884,10 +1599,6 @@ function finalizarJogo(resultado) {
 
     somColisao();
 
-    nivelDificuldade.disabled = false;
-
-    nivelDificuldade.style.display = "block";
-
     btnIniciar.style.display = "block";
     btnIniciar.textContent = "JOGAR NOVAMENTE";
 
@@ -918,6 +1629,11 @@ function reiniciarJogo() {
     contagemAtiva = false;
 
     pontuacao = 0;
+    fase = 1;
+    frutasNaFase = 0;
+    frutasParaAvancar = 5;
+    atualizarMarcadorFrutas();
+    faseNumeroElemento.textContent = fase;
 
     pontuacaoElemento.textContent = 0;
 
@@ -938,17 +1654,13 @@ function reiniciarJogo() {
 
     btnPausar.textContent = "PAUSAR";
 
-    nivelDificuldade.disabled = false;
-
-    nivelDificuldade.style.display = "block";
-
     btnIniciar.style.display = "block";
     btnIniciar.textContent = "INICIAR JOGO";
 
     mensagem.querySelector("h2").textContent = "SNAKE";
 
     mensagem.querySelector("p").textContent =
-        "Escolha a dificuldade";
+        "Coma frutas, avance de fase e sobreviva!";
 
     mensagem.classList.remove("oculto");
 
@@ -958,6 +1670,8 @@ function reiniciarJogo() {
 
 // DESENHO INICIAL
 
+criarFase();
+
 cobrinha = [
 
     { x: 7, y: 10 },
@@ -966,4 +1680,5 @@ cobrinha = [
 
 ];
 
+gerarComida();
 desenhar();
