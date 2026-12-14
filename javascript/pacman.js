@@ -1119,11 +1119,27 @@ function definirDirecao(nome) {
 }
 
 document.addEventListener("keydown", evento => {
-    const tecla = evento.key.toLowerCase();
+    let tecla = (evento.key || "").toLowerCase();
 
-    // ENTER inicia, continua ou reinicia a partida, sem repetir enquanto
-    // a tecla estiver pressionada.
-    if (tecla === "enter") {
+    // Alguns navegadores de Smart TV identificam as teclas pelo keyCode.
+    // Este fallback mantém a compatibilidade com os controles direcionais.
+    if (!tecla) {
+        const teclasPorCodigo = {
+            13: "enter",
+            32: " ",
+            37: "arrowleft",
+            38: "arrowup",
+            39: "arrowright",
+            40: "arrowdown"
+        };
+        tecla = teclasPorCodigo[evento.keyCode] || "";
+    }
+
+    // ENTER/OK inicia, continua ou reinicia a partida.
+    // "Select" e "Accept" cobrem alguns navegadores de Smart TV.
+    const comandoConfirmar = ["enter", "select", "accept", "ok", " "].includes(tecla);
+
+    if (comandoConfirmar) {
         evento.preventDefault();
         if (evento.repeat) return;
 
@@ -1135,7 +1151,7 @@ document.addEventListener("keydown", evento => {
         return;
     }
 
-    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(tecla)) {
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(tecla)) {
         evento.preventDefault();
     }
 
