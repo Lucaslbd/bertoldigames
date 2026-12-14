@@ -291,9 +291,9 @@ canvas {
     touch-action: none;
 }
 
-/* AJUSTES PARA TV E TELAS BAIXAS */
+/* AJUSTE EXCLUSIVO PARA TV E TELAS BAIXAS */
 
-@media (min-width: 801px) and (max-height: 850px) {
+@media (min-width: 801px) and (max-height: 950px) {
 
     .topo {
         height: 55px;
@@ -301,48 +301,61 @@ canvas {
     }
 
     main {
-        padding: 8px;
+        padding: 5px;
     }
 
     .informacoes {
-        margin-bottom: 8px;
+        margin-bottom: 6px;
     }
 
     .informacoes div {
-        padding: 5px 12px;
+        padding: 4px 10px;
+    }
+
+    .informacoes span {
+        font-size: 10px;
     }
 
     .informacoes strong {
-        font-size: 19px;
+        font-size: 18px;
     }
 
     .coluna-jogo {
-        width: min(900px, calc(100dvh - 175px));
+        width: min(900px, calc(100dvh - 155px));
     }
 
     .campo-jogo {
-        width: min(100%, calc(100dvh - 175px), 900px);
+        width: min(100%, calc(100dvh - 155px), 900px);
     }
 
     .painel-controles {
-        padding: 12px 10px;
-        gap: 12px;
+        padding: 10px;
+        gap: 10px;
+    }
+
+    .painel-controles h2 {
+        font-size: 14px;
     }
 
     .item-controle {
-        gap: 5px;
+        gap: 4px;
     }
 
     .tecla {
-        padding: 6px 9px;
+        padding: 5px 8px;
+    }
+
+    .item-controle p {
+        font-size: 10px;
     }
 
     .botoes-jogo {
-        gap: 7px;
+        gap: 6px;
     }
 
     .botoes-jogo button {
-        padding: 9px 15px;
+        padding: 8px 12px;
+        font-size: 11px;
     }
 }
 
