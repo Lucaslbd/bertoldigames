@@ -224,11 +224,7 @@ let proximaDirecao = "direita";
 
 // COMIDA
 
-let comida = {
-    x: 10,
-    y: 10,
-    tipo: "maca"
-};
+let comidas = [];
 
 // PAREDES
 
@@ -366,36 +362,24 @@ btnPausar.addEventListener("click", alternarPausa);
 
 document.addEventListener("keydown", function(event) {
 
-    const teclas = [
-        "ArrowUp",
-        "ArrowDown",
-        "ArrowLeft",
-        "ArrowRight",
-        "Enter",
-        " " 
-    ];
+    const teclaEnter = event.key === "Enter" || event.keyCode === 13;
+    const teclaEspaco = event.code === "Space" || event.key === " " || event.keyCode === 32;
 
-    if (teclas.includes(event.key)) {
+    const teclas = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", " "];
+
+    if (teclas.includes(event.key) || teclaEnter || teclaEspaco) {
         event.preventDefault();
     }
 
-    // ESPAÇO inicia a partida ou a próxima fase; ENTER mantém pausa/continuação.
-    if (event.code === "Space" || event.key === " ") {
-        iniciarAudio();
-        if (aguardandoEnter) {
-            iniciarPartida();
-        } else if (!jogoAtivo && !jogoPausado && !contagemAtiva) {
-            iniciarJogo();
-            iniciarPartida();
-        }
-        return;
-    }
+    // ENTER / OK: INICIAR, PAUSAR, CONTINUAR OU JOGAR NOVAMENTE.
+    if (teclaEnter) {
 
-    // ENTER: INICIAR, PAUSAR OU CONTINUAR
-
-    if (event.key === "Enter") {
+        // Evita alternar pausa/continuação quando o botão fica pressionado.
+        if (event.repeat) return;
 
         iniciarAudio();
+
+        if (contagemAtiva) return;
 
         if (aguardandoEnter) {
             iniciarPartida();
@@ -404,10 +388,28 @@ document.addEventListener("keydown", function(event) {
 
         if (jogoAtivo || jogoPausado) {
             alternarPausa();
+            return;
         }
 
+        // Na tela inicial ou após o Game Over, um único ENTER/OK inicia tudo.
+        iniciarJogo();
+        iniciarPartida();
         return;
+    }
 
+    // ESPAÇO mantém o comportamento anterior de iniciar ou continuar fases.
+    if (teclaEspaco) {
+        if (event.repeat) return;
+
+        iniciarAudio();
+
+        if (aguardandoEnter) {
+            iniciarPartida();
+        } else if (!jogoAtivo && !jogoPausado && !contagemAtiva) {
+            iniciarJogo();
+            iniciarPartida();
+        }
+        return;
     }
 
     if (!jogoAtivo) return;
@@ -752,9 +754,10 @@ function atualizar() {
 
     // VERIFICAR SE COMEU
 
-    const comeu =
-        cabeca.x === comida.x &&
-        cabeca.y === comida.y;
+    const indiceComida = comidas.findIndex(fruta =>
+        cabeca.x === fruta.x && cabeca.y === fruta.y
+    );
+    const comeu = indiceComida !== -1;
 
     // VERIFICAR COLISÃO COM O PRÓPRIO CORPO
 
@@ -819,13 +822,13 @@ function atualizar() {
 
         }
 
+        // Remove somente a fruta que a cobrinha acabou de comer.
+        comidas.splice(indiceComida, 1);
         frutasNaFase++;
         atualizarMarcadorFrutas();
 
         if (frutasNaFase >= frutasParaAvancar) {
             avancarFase();
-        } else {
-            gerarComida();
         }
 
         velocidade = Math.max(LIMITE_VELOCIDADE, velocidade - 1);
@@ -865,60 +868,53 @@ function desenharSegmento(x, y, tamanho, raio, cor) {
 
 }
 
-// GERAR COMIDA
+// GERAR TODAS AS FRUTAS DA FASE
 
 function gerarComida() {
 
+    comidas = [];
     const posicoesLivres = [];
 
     for (let x = 0; x < COLUNAS; x++) {
-
         for (let y = 0; y < LINHAS; y++) {
-
             const ocupadaCobrinha = cobrinha.some(parte =>
                 parte.x === x && parte.y === y
             );
-
             const ocupadaParede = paredes.some(parte =>
                 parte.x === x && parte.y === y
             );
-
             const ocupadaRio = cenarioAtual === "rio" && ehRio(x, y);
+            const ocupadaCarro = carros.some(c =>
+                c.y === y && x >= c.x && x < c.x + c.largura
+            );
 
-            const ocupadaCarro = carros.some(c => c.y === y && x >= c.x && x < c.x + c.largura);
             if (!ocupadaCobrinha && !ocupadaParede && !ocupadaRio && !ocupadaCarro) {
-
-                posicoesLivres.push({
-                    x: x,
-                    y: y
-                });
-
+                posicoesLivres.push({ x, y });
             }
-
         }
-
     }
 
-    // VERIFICAR SE EXISTE ESPAÇO LIVRE
-
-    if (posicoesLivres.length === 0) {
-
+    if (posicoesLivres.length < frutasParaAvancar - frutasNaFase) {
         finalizarJogo("VOCÊ CONQUISTOU TODO O TABULEIRO!");
-
         return;
-
     }
 
-    const indice = Math.floor(
-        Math.random() * posicoesLivres.length
-    );
+    // Embaralha as posições para distribuir as frutas aleatoriamente.
+    for (let i = posicoesLivres.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [posicoesLivres[i], posicoesLivres[j]] = [posicoesLivres[j], posicoesLivres[i]];
+    }
 
-    comida = {
-        ...posicoesLivres[indice],
-        tipo: ["maca", "banana", "uva"][Math.floor(Math.random() * 3)]
-    };
+    const quantidade = frutasParaAvancar - frutasNaFase;
+    for (let i = 0; i < quantidade; i++) {
+        comidas.push({
+            ...posicoesLivres[i],
+            tipo: ["maca", "banana", "uva"][Math.floor(Math.random() * 3)]
+        });
+    }
 
 }
+
 // CENÁRIO - FLORESTA
 function desenharCenario() {
 
@@ -1266,7 +1262,8 @@ function desenhar() {
     });
 
 
-    // FRUTAS: maçã, banana ou uvas.
+    // FRUTAS: todas as frutas restantes da fase.
+    comidas.forEach(comida => {
     const frutaX = comida.x * TAMANHO + TAMANHO / 2;
     const frutaY = comida.y * TAMANHO + TAMANHO / 2;
 
@@ -1341,6 +1338,7 @@ function desenhar() {
         ctx.ellipse(frutaX + 6, frutaY - 11, 5, 2.5, -0.5, 0, Math.PI * 2);
         ctx.fill();
     }
+    });
 
     // SOMBRA DO CORPO DA COBRINHA
     cobrinha.forEach(function(parte, indice) {
