@@ -61,6 +61,12 @@ let pausado = false;
 let jogoFinalizado = false;
 
 let direcaoAtual = { x: 0, y: 0 };
+
+// Memória dos próximos comandos: no máximo 3 direções.
+// Quando cheia, um novo comando substitui o terceiro (mais novo).
+const filaDirecoes = [];
+const LIMITE_FILA_DIRECOES = 3;
+
 let proximaDirecao = { x: 0, y: 0 };
 
 let tempoMovimento = 0;
@@ -250,6 +256,7 @@ function reposicionarPersonagens() {
     pacman.comidaPendente = false;
     direcaoAtual = { x: 0, y: 0 };
     proximaDirecao = { x: 0, y: 0 };
+    filaDirecoes.length = 0;
 
     fantasmas.forEach(f => {
         f.capturado = false;
@@ -302,16 +309,27 @@ function moverPacman() {
     pacman.anteriorX = pacman.x;
     pacman.anteriorY = pacman.y;
 
-    // A direção solicitada fica armazenada até surgir uma casa onde
-    // seja possível fazer a curva. Isso permite antecipar os comandos.
-    const solicitada = proximaDirecao;
-    if ((solicitada.x !== direcaoAtual.x || solicitada.y !== direcaoAtual.y) &&
-        podeMover(pacman.x, pacman.y, solicitada)) {
-        direcaoAtual = { ...solicitada };
+    // Consulta o comando mais antigo. Se a curva ainda não for possível,
+    // ele permanece na fila enquanto o Pac-Man segue no sentido atual.
+    if (filaDirecoes.length > 0) {
+        const solicitada = filaDirecoes[0];
+
+        const mesmaDirecao =
+            solicitada.x === direcaoAtual.x &&
+            solicitada.y === direcaoAtual.y;
+
+        if (mesmaDirecao) {
+            // O comando já corresponde ao sentido atual; pode ser consumido.
+            filaDirecoes.shift();
+        } else if (podeMover(pacman.x, pacman.y, solicitada)) {
+            // Só remove o comando quando a curva pode realmente ser feita.
+            direcaoAtual = { ...solicitada };
+            filaDirecoes.shift();
+        }
     }
 
-    // Se ainda não chegou ao ponto da curva, continua no sentido atual.
-    // Caso não haja caminho à frente, para exatamente no obstáculo.
+    // Mantém o movimento normal e a velocidade original.
+    // Se o caminho atual estiver bloqueado, para junto à parede.
     if (direcaoAtual.x !== 0 || direcaoAtual.y !== 0) {
         if (podeMover(pacman.x, pacman.y, direcaoAtual)) {
             pacman.x += direcaoAtual.x;
@@ -404,6 +422,7 @@ function verificarVitoria() {
         // O Pac-Man começa a nova fase seguindo para a esquerda.
         direcaoAtual = { ...DIRECOES.left };
         proximaDirecao = { ...DIRECOES.left };
+        filaDirecoes.length = 0;
         pacman.progressoAnimacao = 1;
         fantasmas.forEach(f => f.tempoMovimento = f.indice * 35);
 
@@ -936,6 +955,7 @@ function iniciarJogo() {
     // Começa imediatamente andando para a esquerda, sem aguardar uma tecla.
     direcaoAtual = { ...DIRECOES.left };
     proximaDirecao = { ...DIRECOES.left };
+    filaDirecoes.length = 0;
     animacaoFaseAtiva = false;
     tempoAnimacaoFase = 0;
     animacaoMorteAtiva = false;
@@ -1115,52 +1135,44 @@ function atualizar(tempo = 0) {
 
 function definirDirecao(nome) {
     if (!jogoAtivo || pausado || jogoFinalizado) return;
-    proximaDirecao = { ...DIRECOES[nome] };
+
+    const direcao = DIRECOES[nome];
+    if (!direcao) return;
+
+    const comando = { ...direcao };
+
+    if (filaDirecoes.length < LIMITE_FILA_DIRECOES) {
+        filaDirecoes.push(comando);
+    } else {
+        // A fila está cheia: mantém os dois comandos mais antigos
+        // e substitui somente o comando mais novo (última posição).
+        filaDirecoes[LIMITE_FILA_DIRECOES - 1] = comando;
+    }
+
+    // Mantém a variável antiga sincronizada para compatibilidade
+    // com os trechos existentes que consultam proximaDirecao.
+    proximaDirecao = { ...comando };
 }
 
 document.addEventListener("keydown", evento => {
     let tecla = (evento.key || "").toLowerCase();
 
-    // Alguns navegadores de TV enviam nomes diferentes ou "Unidentified".
-    // Primeiro tentamos reconhecer a tecla pelo nome; depois pelo código.
-    const teclasPorCodigo = {
-        13: "enter",
-        32: " ",
-        27: "escape",
-        37: "arrowleft",
-        38: "arrowup",
-        39: "arrowright",
-        40: "arrowdown"
-    };
-
-    const teclaPorCodigo = teclasPorCodigo[evento.keyCode];
-
-    if (
-        !tecla ||
-        tecla === "unidentified" ||
-        tecla === "left" ||
-        tecla === "right" ||
-        tecla === "up" ||
-        tecla === "down"
-    ) {
-        tecla = teclaPorCodigo || tecla;
+    // Alguns navegadores de Smart TV identificam as teclas pelo keyCode.
+    // Este fallback mantém a compatibilidade com os controles direcionais.
+    if (!tecla) {
+        const teclasPorCodigo = {
+            13: "enter",
+            32: " ",
+            37: "arrowleft",
+            38: "arrowup",
+            39: "arrowright",
+            40: "arrowdown"
+        };
+        tecla = teclasPorCodigo[evento.keyCode] || "";
     }
 
-    // Também reconhece nomes usados por alguns controles Android/TV.
-    const aliases = {
-        "left": "arrowleft",
-        "right": "arrowright",
-        "up": "arrowup",
-        "down": "arrowdown",
-        "dpad_left": "arrowleft",
-        "dpad_right": "arrowright",
-        "dpad_up": "arrowup",
-        "dpad_down": "arrowdown"
-    };
-
-    tecla = aliases[tecla] || tecla;
-
     // ENTER/OK inicia, continua ou reinicia a partida.
+    // "Select" e "Accept" cobrem alguns navegadores de Smart TV.
     const comandoConfirmar = ["enter", "select", "accept", "ok", " "].includes(tecla);
 
     if (comandoConfirmar) {
@@ -1175,15 +1187,11 @@ document.addEventListener("keydown", evento => {
         return;
     }
 
-    const direcoes = ["arrowup", "arrowdown", "arrowleft", "arrowright"];
-
-    if (direcoes.includes(tecla)) {
-        // Impede que o navegador use as setas para rolar ou navegar pela página.
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(tecla)) {
         evento.preventDefault();
     }
 
     if (tecla === "p" || tecla === "escape") {
-        evento.preventDefault();
         pausarJogo();
         return;
     }
@@ -1195,12 +1203,7 @@ document.addEventListener("keydown", evento => {
         arrowright: "right", d: "right"
     };
 
-    // Cada pressionamento atualiza imediatamente a direção solicitada.
-    // Não ignoramos evento.repeat: isso ajuda controles que dependem da repetição
-    // automática do teclado para manter/renovar o comando.
-    if (mapaTeclas[tecla]) {
-        definirDirecao(mapaTeclas[tecla]);
-    }
+    if (mapaTeclas[tecla]) definirDirecao(mapaTeclas[tecla]);
 });
 
 document.querySelectorAll("[data-acao]").forEach(botao => {
