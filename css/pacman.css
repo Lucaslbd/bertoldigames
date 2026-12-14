@@ -287,34 +287,54 @@ body {
     display: none;
 }
 
-/* DESKTOP COM MENOR ALTURA */
+/* DESKTOP E TV COM MENOR ALTURA */
 @media (min-width: 701px) and (max-height: 850px) {
 
+    html, body {
+        height: 100%;
+        overflow-y: hidden;
+    }
+
+    .topo {
+        height: 55px;
+    }
+
     .container {
-        padding-top: 8px;
-        padding-bottom: 8px;
+        padding-top: 5px;
+        padding-bottom: 5px;
     }
 
     .subtitulo {
-        margin-bottom: 10px;
+        margin-bottom: 5px;
+        font-size: 12px;
     }
 
     .area-jogo {
-        grid-template-columns: 130px minmax(0, min(510px, calc((100dvh - 125px) * 28 / 31))) 130px;
+        grid-template-columns:
+            130px
+            minmax(0, min(510px, calc((100dvh - 100px) * 570 / 660)))
+            130px;
+
         gap: 14px;
+        align-items: start;
     }
 
     .painel {
-        gap: 8px;
+        gap: 7px;
     }
 
     .card-info {
-        padding: 9px;
+        padding: 8px;
     }
 
     .card-info strong {
-        font-size: 21px;
-        margin-top: 5px;
+        font-size: 20px;
+        margin-top: 4px;
+    }
+
+    .tabuleiro-container {
+        width: 100%;
+        aspect-ratio: 570 / 660;
     }
 }
 
