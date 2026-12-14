@@ -1121,22 +1121,46 @@ function definirDirecao(nome) {
 document.addEventListener("keydown", evento => {
     let tecla = (evento.key || "").toLowerCase();
 
-    // Alguns navegadores de Smart TV identificam as teclas pelo keyCode.
-    // Este fallback mantém a compatibilidade com os controles direcionais.
-    if (!tecla) {
-        const teclasPorCodigo = {
-            13: "enter",
-            32: " ",
-            37: "arrowleft",
-            38: "arrowup",
-            39: "arrowright",
-            40: "arrowdown"
-        };
-        tecla = teclasPorCodigo[evento.keyCode] || "";
+    // Alguns navegadores de TV enviam nomes diferentes ou "Unidentified".
+    // Primeiro tentamos reconhecer a tecla pelo nome; depois pelo código.
+    const teclasPorCodigo = {
+        13: "enter",
+        32: " ",
+        27: "escape",
+        37: "arrowleft",
+        38: "arrowup",
+        39: "arrowright",
+        40: "arrowdown"
+    };
+
+    const teclaPorCodigo = teclasPorCodigo[evento.keyCode];
+
+    if (
+        !tecla ||
+        tecla === "unidentified" ||
+        tecla === "left" ||
+        tecla === "right" ||
+        tecla === "up" ||
+        tecla === "down"
+    ) {
+        tecla = teclaPorCodigo || tecla;
     }
 
+    // Também reconhece nomes usados por alguns controles Android/TV.
+    const aliases = {
+        "left": "arrowleft",
+        "right": "arrowright",
+        "up": "arrowup",
+        "down": "arrowdown",
+        "dpad_left": "arrowleft",
+        "dpad_right": "arrowright",
+        "dpad_up": "arrowup",
+        "dpad_down": "arrowdown"
+    };
+
+    tecla = aliases[tecla] || tecla;
+
     // ENTER/OK inicia, continua ou reinicia a partida.
-    // "Select" e "Accept" cobrem alguns navegadores de Smart TV.
     const comandoConfirmar = ["enter", "select", "accept", "ok", " "].includes(tecla);
 
     if (comandoConfirmar) {
@@ -1151,11 +1175,15 @@ document.addEventListener("keydown", evento => {
         return;
     }
 
-    if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(tecla)) {
+    const direcoes = ["arrowup", "arrowdown", "arrowleft", "arrowright"];
+
+    if (direcoes.includes(tecla)) {
+        // Impede que o navegador use as setas para rolar ou navegar pela página.
         evento.preventDefault();
     }
 
     if (tecla === "p" || tecla === "escape") {
+        evento.preventDefault();
         pausarJogo();
         return;
     }
@@ -1167,7 +1195,12 @@ document.addEventListener("keydown", evento => {
         arrowright: "right", d: "right"
     };
 
-    if (mapaTeclas[tecla]) definirDirecao(mapaTeclas[tecla]);
+    // Cada pressionamento atualiza imediatamente a direção solicitada.
+    // Não ignoramos evento.repeat: isso ajuda controles que dependem da repetição
+    // automática do teclado para manter/renovar o comando.
+    if (mapaTeclas[tecla]) {
+        definirDirecao(mapaTeclas[tecla]);
+    }
 });
 
 document.querySelectorAll("[data-acao]").forEach(botao => {
