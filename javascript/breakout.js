@@ -1206,6 +1206,36 @@ document.addEventListener("keyup", function(event) {
 });
 
 // =====================================
+// CONTROLE PELO MOUSE / CURSOR DA TV
+// =====================================
+
+// Ao movimentar o cursor sobre o campo, a plataforma acompanha
+// sua posição horizontal. Isso também permite testar o direcional
+// do mini teclado quando a TV o interpreta como movimento do mouse.
+campo.addEventListener("mousemove", function(event) {
+
+    if (!jogoIniciado) return;
+
+    const retangulo = campo.getBoundingClientRect();
+
+    const escalaX = LARGURA / retangulo.width;
+    const posicaoX = (event.clientX - retangulo.left) * escalaX;
+
+    plataforma.x = Math.max(
+        0,
+        Math.min(
+            LARGURA - plataforma.largura,
+            posicaoX - plataforma.largura / 2
+        )
+    );
+
+    // Evita conflito entre o mouse e uma tecla que esteja pressionada.
+    plataforma.esquerda = false;
+    plataforma.direita = false;
+
+});
+
+// =====================================
 // CONTROLES POR BOTÕES DIRECIONAIS
 // =====================================
 
