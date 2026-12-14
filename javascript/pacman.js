@@ -61,12 +61,6 @@ let pausado = false;
 let jogoFinalizado = false;
 
 let direcaoAtual = { x: 0, y: 0 };
-
-// Memória dos próximos comandos: no máximo 3 direções.
-// Quando cheia, um novo comando substitui o terceiro (mais novo).
-const filaDirecoes = [];
-const LIMITE_FILA_DIRECOES = 3;
-
 let proximaDirecao = { x: 0, y: 0 };
 
 let tempoMovimento = 0;
@@ -256,7 +250,6 @@ function reposicionarPersonagens() {
     pacman.comidaPendente = false;
     direcaoAtual = { x: 0, y: 0 };
     proximaDirecao = { x: 0, y: 0 };
-    filaDirecoes.length = 0;
 
     fantasmas.forEach(f => {
         f.capturado = false;
@@ -309,27 +302,16 @@ function moverPacman() {
     pacman.anteriorX = pacman.x;
     pacman.anteriorY = pacman.y;
 
-    // Consulta o comando mais antigo. Se a curva ainda não for possível,
-    // ele permanece na fila enquanto o Pac-Man segue no sentido atual.
-    if (filaDirecoes.length > 0) {
-        const solicitada = filaDirecoes[0];
-
-        const mesmaDirecao =
-            solicitada.x === direcaoAtual.x &&
-            solicitada.y === direcaoAtual.y;
-
-        if (mesmaDirecao) {
-            // O comando já corresponde ao sentido atual; pode ser consumido.
-            filaDirecoes.shift();
-        } else if (podeMover(pacman.x, pacman.y, solicitada)) {
-            // Só remove o comando quando a curva pode realmente ser feita.
-            direcaoAtual = { ...solicitada };
-            filaDirecoes.shift();
-        }
+    // A direção solicitada fica armazenada até surgir uma casa onde
+    // seja possível fazer a curva. Isso permite antecipar os comandos.
+    const solicitada = proximaDirecao;
+    if ((solicitada.x !== direcaoAtual.x || solicitada.y !== direcaoAtual.y) &&
+        podeMover(pacman.x, pacman.y, solicitada)) {
+        direcaoAtual = { ...solicitada };
     }
 
-    // Mantém o movimento normal e a velocidade original.
-    // Se o caminho atual estiver bloqueado, para junto à parede.
+    // Se ainda não chegou ao ponto da curva, continua no sentido atual.
+    // Caso não haja caminho à frente, para exatamente no obstáculo.
     if (direcaoAtual.x !== 0 || direcaoAtual.y !== 0) {
         if (podeMover(pacman.x, pacman.y, direcaoAtual)) {
             pacman.x += direcaoAtual.x;
@@ -422,7 +404,6 @@ function verificarVitoria() {
         // O Pac-Man começa a nova fase seguindo para a esquerda.
         direcaoAtual = { ...DIRECOES.left };
         proximaDirecao = { ...DIRECOES.left };
-        filaDirecoes.length = 0;
         pacman.progressoAnimacao = 1;
         fantasmas.forEach(f => f.tempoMovimento = f.indice * 35);
 
@@ -955,7 +936,6 @@ function iniciarJogo() {
     // Começa imediatamente andando para a esquerda, sem aguardar uma tecla.
     direcaoAtual = { ...DIRECOES.left };
     proximaDirecao = { ...DIRECOES.left };
-    filaDirecoes.length = 0;
     animacaoFaseAtiva = false;
     tempoAnimacaoFase = 0;
     animacaoMorteAtiva = false;
@@ -1135,23 +1115,7 @@ function atualizar(tempo = 0) {
 
 function definirDirecao(nome) {
     if (!jogoAtivo || pausado || jogoFinalizado) return;
-
-    const direcao = DIRECOES[nome];
-    if (!direcao) return;
-
-    const comando = { ...direcao };
-
-    if (filaDirecoes.length < LIMITE_FILA_DIRECOES) {
-        filaDirecoes.push(comando);
-    } else {
-        // A fila está cheia: mantém os dois comandos mais antigos
-        // e substitui somente o comando mais novo (última posição).
-        filaDirecoes[LIMITE_FILA_DIRECOES - 1] = comando;
-    }
-
-    // Mantém a variável antiga sincronizada para compatibilidade
-    // com os trechos existentes que consultam proximaDirecao.
-    proximaDirecao = { ...comando };
+    proximaDirecao = { ...DIRECOES[nome] };
 }
 
 document.addEventListener("keydown", evento => {
