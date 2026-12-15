@@ -264,6 +264,8 @@ let pontosM = 0;
 let teclas = {};
 
 let jogoAtivo = false;
+let jogoPausado = false;
+let jogoFinalizado = false;
 let aguardandoEnter = false;
 let aguardandoProximaJogada = false;
 
@@ -280,19 +282,44 @@ btnReiniciar.addEventListener("click", reiniciarJogo);
 
 document.addEventListener("keydown", function(event) {
 
-    if (["ArrowUp", "ArrowDown", "Enter"].includes(event.key)) {
+    const tecla = event.key;
+    const comandoJogo = tecla === "Enter" || tecla === " " ||
+        event.code === "Space" || event.keyCode === 13 || event.keyCode === 32;
+
+    if (tecla === "Escape" || event.keyCode === 27) {
+        event.preventDefault();
+        window.location.href = "index.html";
+        return;
+    }
+
+    if (comandoJogo) {
+        event.preventDefault();
+        if (event.repeat) return;
+
+        inicializarAudio();
+
+        if (jogoPausado) {
+            continuarJogo();
+        } else if (jogoAtivo) {
+            pausarJogo();
+        } else if (aguardandoEnter) {
+            iniciarPartida();
+        } else if (jogoFinalizado) {
+            reiniciarJogo();
+            iniciarJogo();
+            iniciarPartida();
+        } else {
+            iniciarJogo();
+            iniciarPartida();
+        }
+        return;
+    }
+
+    if (["ArrowUp", "ArrowDown"].includes(tecla)) {
         event.preventDefault();
     }
 
-    if (event.key === "Enter" && aguardandoEnter) {
-
-        iniciarPartida();
-
-        return;
-
-    }
-
-    teclas[event.key] = true;
+    teclas[tecla] = true;
 
 });
 
@@ -358,6 +385,8 @@ function iniciarJogo() {
 
     if (jogoAtivo || aguardandoEnter) return;
 
+    jogoPausado = false;
+    jogoFinalizado = false;
     inicializarAudio();
 
     cancelarAnimacao();
@@ -427,6 +456,40 @@ function iniciarPartida() {
 
 }
 
+// PAUSAR E CONTINUAR
+
+function pausarJogo() {
+
+    if (!jogoAtivo || jogoPausado || aguardandoProximaJogada) return;
+
+    jogoAtivo = false;
+    jogoPausado = true;
+
+    cancelarAnimacao();
+    limparControles();
+
+    mensagem.querySelector("h2").textContent = "PAUSADO";
+    mensagem.querySelector("p").textContent =
+        "PRESSIONE ENTER OU ESPAÇO PARA CONTINUAR";
+
+    nivelDificuldade.style.display = "none";
+    btnIniciar.style.display = "none";
+    btnComecarPartida.classList.add("oculto");
+
+    mensagem.classList.remove("oculto");
+}
+
+function continuarJogo() {
+
+    if (!jogoPausado) return;
+
+    jogoPausado = false;
+    jogoAtivo = true;
+
+    mensagem.classList.add("oculto");
+    loop();
+}
+
 // REINICIAR JOGO
 
 function reiniciarJogo() {
@@ -435,6 +498,8 @@ function reiniciarJogo() {
     cancelarTemporizadorPonto();
 
     jogoAtivo = false;
+    jogoPausado = false;
+    jogoFinalizado = false;
     aguardandoEnter = false;
     aguardandoProximaJogada = false;
 
@@ -773,6 +838,8 @@ function finalizarJogo(resultado) {
     tocarSomFinal(resultado === "VOCÊ VENCEU!");
 
     jogoAtivo = false;
+    jogoPausado = false;
+    jogoFinalizado = true;
     aguardandoEnter = false;
     aguardandoProximaJogada = false;
 

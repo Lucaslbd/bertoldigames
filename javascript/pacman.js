@@ -64,7 +64,7 @@ let direcaoAtual = { x: 0, y: 0 };
 let proximaDirecao = { x: 0, y: 0 };
 
 let tempoMovimento = 0;
-let intervaloMovimento = 180;
+let intervaloMovimento = 206;
 let ultimoTempo = 0;
 
 let tempoPoder = 0;
@@ -396,7 +396,7 @@ function verificarVitoria() {
 
     if (!aindaTemBolinhas && jogoAtivo && !jogoFinalizado) {
         nivel++;
-        intervaloMovimento = Math.max(150, 180 - (nivel - 1) * 5);
+        intervaloMovimento = Math.max(150, 206 - (nivel - 1) * 4);
         tempoMovimento = 0;
         tempoPoder = 0;
         criarMapa();
@@ -928,7 +928,7 @@ function iniciarJogo() {
     vidas = 3;
     proximaVidaExtra = 2000;
     nivel = 1;
-    intervaloMovimento = 180;
+    intervaloMovimento = 206;
     tempoMovimento = 0;
     tempoPoder = 0;
 
@@ -1135,7 +1135,14 @@ document.addEventListener("keydown", evento => {
         tecla = teclasPorCodigo[evento.keyCode] || "";
     }
 
-    // ENTER/OK inicia, continua ou reinicia a partida.
+    // ESC volta para a página inicial.
+    if (tecla === "escape") {
+        evento.preventDefault();
+        window.location.href = "index.html";
+        return;
+    }
+
+    // ENTER/OK e ESPAÇO iniciam, pausam, continuam ou reiniciam.
     // "Select" e "Accept" cobrem alguns navegadores de Smart TV.
     const comandoConfirmar = ["enter", "select", "accept", "ok", " "].includes(tecla);
 
@@ -1147,17 +1154,14 @@ document.addEventListener("keydown", evento => {
             pausarJogo();
         } else if (!jogoAtivo || jogoFinalizado) {
             iniciarJogo();
+        } else {
+            pausarJogo();
         }
         return;
     }
 
     if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(tecla)) {
         evento.preventDefault();
-    }
-
-    if (tecla === "p" || tecla === "escape") {
-        pausarJogo();
-        return;
     }
 
     const mapaTeclas = {

@@ -8,6 +8,7 @@ const elementoPontuacao = document.getElementById("pontuacao");
 const elementoRecorde = document.getElementById("recorde");
 
 let jogoAtivo = false;
+let pausado = false;
 let morrendo = false;
 let animacao = null;
 let tempoMorte = 0;
@@ -452,6 +453,7 @@ function iniciarJogo() {
 
     elementoPontuacao.textContent = pontuacao;
 
+    pausado = false;
     jogoAtivo = true;
     iniciarSonsAmbiente();
 
@@ -524,24 +526,120 @@ function voar() {
     passarinho.velocidade = passarinho.impulso;
 }
 
-btnIniciar.addEventListener("click", iniciarJogo);
+function pausarJogo() {
+    if (morrendo || animandoFaixaRecorde) return;
 
-canvas.addEventListener("click", voar);
+    if (jogoAtivo) {
+        pausado = true;
+        jogoAtivo = false;
 
-document.addEventListener("keydown", function(event) {
+        if (temporizadorAmbiente) {
+            clearInterval(temporizadorAmbiente);
+            temporizadorAmbiente = null;
+        }
 
-    if (event.code === "Space") {
+        mensagem.style.display = "flex";
+        mensagem.querySelector("h2").textContent = "PAUSADO";
+        mensagem.querySelector("p").textContent = "Pressione ESPAÇO ou ENTER para continuar.";
+        btnIniciar.textContent = "CONTINUAR";
+        cancelAnimationFrame(animacao);
+        return;
+    }
 
-        event.preventDefault();
+    if (pausado) {
+        pausado = false;
+        jogoAtivo = true;
+        mensagem.style.display = "none";
+        btnIniciar.textContent = "PAUSAR";
+        iniciarSonsAmbiente();
+        animacao = requestAnimationFrame(atualizar);
+    }
+}
 
+function executarEnter() {
+    if (pausado || jogoAtivo) {
+        pausarJogo();
+    } else if (!morrendo && !animandoFaixaRecorde) {
+        iniciarJogo();
+    }
+}
+
+btnIniciar.addEventListener("click", executarEnter);
+
+canvas.addEventListener("click", () => {
+    if (!pausado) {
         if (!jogoAtivo && !morrendo && !animandoFaixaRecorde) {
             iniciarJogo();
         } else {
             voar();
         }
     }
-
 });
+
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape" || event.keyCode === 27) {
+        event.preventDefault();
+        pausado = false;
+        jogoAtivo = false;
+        cancelAnimationFrame(animacao);
+        if (temporizadorAmbiente) {
+            clearInterval(temporizadorAmbiente);
+            temporizadorAmbiente = null;
+        }
+        window.location.href = "index.html";
+        return;
+    }
+
+    if (event.code === "Enter" || event.keyCode === 13) {
+        event.preventDefault();
+        if (!event.repeat) executarEnter();
+        return;
+    }
+
+    if (event.code === "Space" || event.keyCode === 32) {
+        event.preventDefault();
+
+        if (morrendo || animandoFaixaRecorde) return;
+
+        // ESPAÇO também retoma o jogo quando estiver pausado.
+        if (pausado) {
+            pausarJogo();
+        } else if (!jogoAtivo) {
+            iniciarJogo();
+        } else {
+            voar();
+        }
+    }
+});
+
+// CONTROLE: botão OK (A no Xbox / X no PlayStation)
+let okControlePressionado = false;
+setInterval(() => {
+    const controles = navigator.getGamepads ? navigator.getGamepads() : [];
+    let okAgora = false;
+
+    for (const controle of controles) {
+        if (controle && controle.connected && controle.buttons[0] && controle.buttons[0].pressed) {
+            okAgora = true;
+            break;
+        }
+    }
+
+    // Executa somente no instante em que o botão é pressionado.
+    if (okAgora && !okControlePressionado) {
+        if (!morrendo && !animandoFaixaRecorde) {
+            if (pausado) {
+                pausarJogo();
+            } else if (!jogoAtivo) {
+                iniciarJogo();
+            } else {
+                voar();
+            }
+        }
+    }
+
+    okControlePressionado = okAgora;
+}, 50);
 
 // ATUALIZAR FÍSICA
 
@@ -851,6 +949,7 @@ function atualizarMorte() {
 function finalizarJogo() {
 
     jogoAtivo = false;
+    pausado = false;
     if (temporizadorAmbiente) {
         clearInterval(temporizadorAmbiente);
         temporizadorAmbiente = null;

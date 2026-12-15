@@ -469,7 +469,9 @@ main {
 }
 
 /* LAYOUT DESKTOP: PAINEL ESQUERDO | JOGO CENTRAL | PAINEL DIREITO */
+/* LAYOUT DESKTOP: PAINEL ESQUERDO | JOGO CENTRAL | PAINEL DIREITO */
 @media (min-width: 851px) {
+
     main {
         min-height: calc(100dvh - 65px);
     }
@@ -477,7 +479,7 @@ main {
     .jogo-container {
         width: 100%;
         display: grid;
-        grid-template-columns: 190px minmax(0, 360px) 190px;
+        grid-template-columns: 220px minmax(0, 420px) 220px;
         justify-content: center;
         align-items: center;
         gap: 20px;
@@ -495,7 +497,11 @@ main {
     .area-jogo {
         grid-column: 2;
         grid-row: 1;
-        width: min(360px, calc((100dvh - 130px) * 0.6));
+
+        width: min(420px, calc((100dvh - 130px) * 0.7));
+
+        aspect-ratio: 7 / 10;
+
         justify-self: center;
     }
 

@@ -437,3 +437,23 @@ footer {
         transform: translateY(-12px);
     }
 }
+
+/* SELEÇÃO DOS JOGOS PELO TECLADO E CONTROLE */
+
+.card-jogo.selecionado {
+    border: 2px solid #00aaff;
+
+    transform: translateY(-5px);
+
+    box-shadow:
+        0 0 0 3px rgba(0, 170, 255, 0.20),
+        0 8px 25px rgba(0, 140, 255, 0.25);
+}
+
+.card-jogo.selecionado .botao-jogar {
+    background: #00aaff;
+}
+
+.card-jogo a:focus {
+    outline: none;
+}

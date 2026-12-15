@@ -1010,22 +1010,54 @@ function atualizar(tempo = 0) {
 // TECLADO
 // ======================================
 
+function executarAcaoPrincipal() {
+
+    iniciarAudio();
+
+    // Primeira partida ou reinício após GAME OVER
+    if (!jogoAtivo || jogoFinalizado) {
+        iniciarJogo();
+        return;
+    }
+
+    // Alterna entre pausar e continuar
+    pausarJogo();
+
+}
+
 document.addEventListener("keydown", function(evento) {
 
     const tecla = evento.key.toLowerCase();
 
-    if (
-        ["arrowleft", "arrowright", "arrowdown", "arrowup", " "].includes(tecla)
-    ) {
+    // ESC: voltar para a página inicial
+    if (tecla === "escape") {
         evento.preventDefault();
+        window.location.href = "index.html";
+        return;
     }
 
-    if (tecla === "p" || tecla === "escape") {
+    // ENTER: iniciar, pausar, continuar ou reiniciar
+    if (tecla === "enter") {
+        evento.preventDefault();
 
-        pausarJogo();
-
+        // Evita repetir a ação enquanto a tecla estiver pressionada
+        if (!evento.repeat) {
+            executarAcaoPrincipal();
+        }
         return;
+    }
 
+    // ESPAÇO: queda rápida da peça
+    if (tecla === " ") {
+        evento.preventDefault();
+        if (!evento.repeat && jogoAtivo && !pausado && !jogoFinalizado) {
+            quedaRapida();
+        }
+        return;
+    }
+
+    if (["arrowleft", "arrowright", "arrowdown", "arrowup"].includes(tecla)) {
+        evento.preventDefault();
     }
 
     if (!jogoAtivo || pausado || jogoFinalizado) return;
@@ -1034,36 +1066,25 @@ document.addEventListener("keydown", function(evento) {
 
         case "arrowleft":
         case "a":
-
             mover(-1);
-
             break;
 
         case "arrowright":
         case "d":
-
             mover(1);
-
             break;
 
         case "arrowdown":
-        case "s":
-
             descer();
+            break;
 
+        case "s":
+            descer();
             break;
 
         case "arrowup":
         case "w":
-
             girar();
-
-            break;
-
-        case " ":
-
-            quedaRapida();
-
             break;
 
     }
@@ -1074,21 +1095,7 @@ document.addEventListener("keydown", function(evento) {
 // BOTÕES
 // ======================================
 
-btnIniciar.addEventListener("click", function() {
-
-    iniciarAudio();
-
-    if (pausado && !jogoFinalizado) {
-
-        pausarJogo();
-
-    } else {
-
-        iniciarJogo();
-
-    }
-
-});
+btnIniciar.addEventListener("click", executarAcaoPrincipal);
 
 btnPausar.addEventListener("click", pausarJogo);
 

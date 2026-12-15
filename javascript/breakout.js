@@ -841,6 +841,8 @@ function movimentarBola() {
 
 function alternarPausa() {
 
+    if (contagemAtiva) return;
+
     if (modoBotao === "pausado") {
 
         continuarJogo();
@@ -852,6 +854,9 @@ function alternarPausa() {
     if (!jogoIniciado) return;
 
     jogoIniciado = false;
+
+    plataforma.esquerda = false;
+    plataforma.direita = false;
 
     cancelAnimationFrame(animacao);
 
@@ -1289,27 +1294,7 @@ window.addEventListener("blur", function() {
 // =====================================
 
 btnIniciar.addEventListener("click", function() {
-
-    ativarAudio();
-
-    if (modoBotao === "iniciar") {
-
-        iniciarContagemRegressiva(iniciarJogo);
-
-    } else if (modoBotao === "proxima") {
-
-        iniciarContagemRegressiva(avancarFase);
-
-    } else if (modoBotao === "pausado") {
-
-        continuarJogo();
-
-    } else if (modoBotao === "reiniciar") {
-
-        iniciarContagemRegressiva(iniciarJogo);
-
-    }
-
+    executarAcaoPrincipal();
 });
 
 btnReiniciar.addEventListener("click", reiniciarJogo);
@@ -1317,94 +1302,156 @@ btnReiniciar.addEventListener("click", reiniciarJogo);
 btnPausar.addEventListener("click", alternarPausa);
 
 // =====================================
-// PAUSAR PELO ENTER - PC
+// CONTROLES GERAIS: ENTER, ESPAÇO E ESC
 // =====================================
 
-// =====================================
-// CONTROLE PELO ENTER - PC
-// =====================================
+function executarAcaoPrincipal() {
 
-document.addEventListener("keydown", function(event) {
+    // Durante a contagem, nenhum comando pode iniciar outra ação.
+    if (contagemAtiva) return;
 
-    if (event.key !== "Enter" || event.repeat) return;
+    ativarAudio();
 
-    event.preventDefault();
-
-    // Iniciar jogo ou avançar de fase
-    if (
-        modoBotao === "iniciar" ||
-        modoBotao === "proxima" ||
-        modoBotao === "reiniciar"
-    ) {
-
-        ativarAudio();
-
-        if (modoBotao === "iniciar" || modoBotao === "reiniciar") {
-            iniciarContagemRegressiva(iniciarJogo);
-        } else {
-            iniciarContagemRegressiva(avancarFase);
-        }
-
+    // Iniciar uma partida nova ou reiniciar após o fim.
+    if (modoBotao === "iniciar" || modoBotao === "reiniciar") {
+        iniciarContagemRegressiva(iniciarJogo);
         return;
     }
 
-    // Pausar ou continuar
+    // Avançar para a próxima fase.
+    if (modoBotao === "proxima") {
+        iniciarContagemRegressiva(avancarFase);
+        return;
+    }
+
+    // Pausar ou continuar a partida.
     if (jogoIniciado || modoBotao === "pausado") {
-
         alternarPausa();
+    }
 
+}
+
+function voltarParaIndex() {
+
+    // Interrompe todos os temporizadores e animações antes de sair.
+    clearTimeout(temporizadorVida);
+    clearTimeout(temporizadorContagem);
+    cancelAnimationFrame(animacao);
+
+    temporizadorVida = null;
+    temporizadorContagem = null;
+    contagemAtiva = false;
+    jogoIniciado = false;
+
+    plataforma.esquerda = false;
+    plataforma.direita = false;
+
+    window.location.href = "index.html";
+
+}
+
+document.addEventListener("keydown", function(event) {
+
+    const tecla = event.key;
+    const teclaEnter = tecla === "Enter" || event.keyCode === 13;
+    const teclaEspaco =
+        event.code === "Space" || tecla === " " || event.keyCode === 32;
+    const teclaEscape = tecla === "Escape" || event.keyCode === 27;
+
+    if (teclaEscape) {
+        event.preventDefault();
+        if (event.repeat) return;
+        voltarParaIndex();
+        return;
+    }
+
+    if (teclaEnter || teclaEspaco) {
+        event.preventDefault();
+
+        // Evita repetir a ação enquanto a tecla permanece pressionada.
+        if (event.repeat) return;
+
+        executarAcaoPrincipal();
+        return;
+    }
+
+    if (
+        tecla === "ArrowLeft" ||
+        tecla === "ArrowRight" ||
+        tecla === "a" ||
+        tecla === "A" ||
+        tecla === "d" ||
+        tecla === "D"
+    ) {
+        event.preventDefault();
+    }
+
+    if (tecla === "ArrowLeft" || tecla === "a" || tecla === "A") {
+        plataforma.esquerda = true;
+    }
+
+    if (tecla === "ArrowRight" || tecla === "d" || tecla === "D") {
+        plataforma.direita = true;
     }
 
 });
 
+// =====================================
+// CONTAGEM REGRESSIVA
+// =====================================
+
 function iniciarContagemRegressiva(callback) {
 
-    // Impede iniciar outra contagem simultaneamente
+    // Impede duas contagens ou dois inícios simultâneos.
     if (contagemAtiva) return;
 
     contagemAtiva = true;
 
-    // Cancela qualquer temporizador anterior
+    // Remove qualquer contagem anterior que ainda esteja agendada.
     clearTimeout(temporizadorContagem);
-    clearInterval(temporizadorContagem);
+    temporizadorContagem = null;
 
     const elemento = document.getElementById("contagemRegressiva");
     const numero = document.getElementById("numeroContagem");
 
-    let contador = 3;
+    const sequencia = ["3", "2", "1", "VAI!"];
+    let indice = 0;
 
     elemento.classList.remove("oculto");
 
     function executarContagem() {
 
-        numero.textContent = contador;
+        if (indice >= sequencia.length) {
 
+            elemento.classList.add("oculto");
+
+            contagemAtiva = false;
+            temporizadorContagem = null;
+
+            callback();
+            return;
+
+        }
+
+        const textoAtual = sequencia[indice];
+        numero.textContent = textoAtual;
+
+        // Reinicia a animação visual de cada número.
         numero.style.animation = "none";
         void numero.offsetWidth;
         numero.style.animation = "animarContagem 0.8s ease";
 
-        if (contador === 1) {
+        indice++;
 
-            temporizadorContagem = setTimeout(function() {
+        // O "VAI!" fica visível por meio segundo.
+        const duracao = textoAtual === "VAI!" ? 500 : 1000;
 
-                elemento.classList.add("oculto");
+        temporizadorContagem = setTimeout(executarContagem, duracao);
 
-                contagemAtiva = false;
-                temporizadorContagem = null;
-
-                callback();
-
-            }, 1000);
-
-        } else {
-
-            contador--;
-
-            temporizadorContagem = setTimeout(executarContagem, 1000);
-        }
     }
 
     executarContagem();
+
 }
 
 // =====================================

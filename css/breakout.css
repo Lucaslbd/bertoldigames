@@ -332,11 +332,7 @@ main {
     text-shadow: 0 0 25px rgba(0, 170, 255, 0.8);
 }
 
-@keyframes animarContagem {
-    0% { transform: scale(1.8); opacity: 0; }
-    50% { transform: scale(1); opacity: 1; }
-    100% { transform: scale(0.8); opacity: 0; }
-}
+
 
 /* TABLETS E CELULARES */
 

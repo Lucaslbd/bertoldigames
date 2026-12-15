@@ -84,7 +84,6 @@ function ehPonte(x, y) {
     );
 }
 
-const LIMITE_VELOCIDADE = 50;
 
 // RECORDES
 
@@ -887,9 +886,7 @@ function atualizar() {
             // A próxima fase só começa quando o jogador pressionar Enter/Espaço.
             avancarFase();
         } else {
-            // A aceleração progressiva acontece durante a fase,
-            // sem alterar a velocidade no momento da transição.
-            velocidade = Math.max(LIMITE_VELOCIDADE, velocidade - 1);
+            // Mantém a velocidade escolhida no início da partida.
             iniciarMovimento();
         }
 
