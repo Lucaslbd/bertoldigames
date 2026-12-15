@@ -414,7 +414,16 @@ canvas {
     #selecaoVelocidade label { font-size: 11px !important; }
     #nivelVelocidade { padding: 7px 10px !important; font-size: 13px !important; }
 
-    .controles-toque { display: flex; }
+    .controles-toque { display: flex; gap: 8px; margin-top: 14px; }
+
+    /* Direcionais maiores para facilitar o toque no celular. */
+    .linha-direcional { gap: 10px; }
+    .direcional {
+        width: 68px;
+        height: 60px;
+        font-size: 29px;
+        border-radius: 10px;
+    }
 
     .painel-controles {
         width: 100%;
@@ -448,7 +457,12 @@ canvas {
     .topo h1 { font-size: 13px; letter-spacing: 1px; }
     .voltar { font-size: 12px; }
     .campo-jogo { width: min(100%, calc(100vw - 20px)); }
-    .direcional { width: 48px; height: 43px; }
+    .direcional {
+        width: 62px;
+        height: 56px;
+        font-size: 27px;
+    }
+    .linha-direcional { gap: 9px; }
     .mensagem { gap: 8px; padding: 9px 7px; }
     .mensagem h2 { font-size: 27px; }
     .mensagem p { font-size: 11px; }
