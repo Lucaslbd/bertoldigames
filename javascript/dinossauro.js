@@ -445,7 +445,7 @@
         atualizarClima(dt);
         // Detecta o recorde da partida ANTES de depender do estado final/morte.
         // A faixa é disparada no próprio quadro em que a pontuação supera o recorde inicial.
-        if (pontos > recordeDaPartida && !faixaExibidaNestaPartida) {
+        if (recordeDaPartida > 0 && pontos > recordeDaPartida && !faixaExibidaNestaPartida) {
             faixaExibidaNestaPartida = true;
             faixaRecorde = { x: W, largura: 430 };
             recorde = Math.max(recorde, pontos);
