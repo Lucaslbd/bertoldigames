@@ -237,3 +237,23 @@ main {
         font-size: 9px;
     }
 }
+
+/* TABULEIRO MAIOR NO CELULAR */
+@media (max-width: 650px) {
+
+    /* Aumentar área do jogo */
+    .area-jogo {
+        aspect-ratio: 5 / 4;
+    }
+
+    /* Garantir que o conteúdo acompanhe o aumento */
+    .centro-jogo {
+        width: 100%;
+    }
+
+    /* Espaçamento entre jogo e estatísticas */
+    .painel-direito {
+        margin-top: 8px;
+    }
+
+}
