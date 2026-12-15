@@ -11,6 +11,29 @@ const btnIniciar = document.getElementById("btnIniciar");
 const btnReiniciar = document.getElementById("btnReiniciar");
 const btnPausar = document.getElementById("btnPausar");
 
+// SELEÇÃO DE VELOCIDADE
+const seletorVelocidade = document.createElement("div");
+seletorVelocidade.id = "selecaoVelocidade";
+seletorVelocidade.innerHTML = `
+    <label for="nivelVelocidade">VELOCIDADE DA COBRINHA</label>
+    <select id="nivelVelocidade">
+        <option value="350" selected>Velocidade 1</option>
+        <option value="150">Velocidade 2</option>
+        <option value="110">Velocidade 3</option>
+        <option value="80">Velocidade 4</option>
+    </select>
+`;
+const estiloSeletorVelocidade = document.createElement("style");
+estiloSeletorVelocidade.textContent = `
+    #selecaoVelocidade { margin: 12px 0; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+    #selecaoVelocidade label { font-size: 13px; font-weight: bold; color: inherit; }
+    #nivelVelocidade { padding: 8px 12px; border-radius: 6px; border: 1px solid #26354c; background: #181d29; color: #fff; font-size: 15px; }
+`;
+document.head.appendChild(estiloSeletorVelocidade);
+const paragrafoMensagem = mensagem.querySelector("p");
+if (paragrafoMensagem) mensagem.insertBefore(seletorVelocidade, paragrafoMensagem);
+const nivelVelocidadeElemento = seletorVelocidade.querySelector("select");
+
 // A seleção de dificuldade foi substituída por fases automáticas.
 const informacoes = document.querySelector(".informacoes");
 const faseElemento = document.createElement("div");
@@ -248,6 +271,32 @@ let timeoutContagem = null;
 
 let velocidade = 130;
 
+// INTERPOLAÇÃO VISUAL: mantém a lógica em casas da grade, mas desenha
+// a cobrinha deslizando continuamente entre uma casa e outra.
+let cobrinhaAnterior = null;
+let instanteUltimoMovimento = 0;
+
+// CENA DE MORTE: animação visual executada após uma colisão.
+let cenaMorte = null;
+
+function obterPosicaoVisual(parte, indice) {
+    const atual = parte;
+    const anterior = cobrinhaAnterior && cobrinhaAnterior[indice];
+
+    if (!anterior || !jogoAtivo || !instanteUltimoMovimento) {
+        return { x: atual.x, y: atual.y };
+    }
+
+    const progresso = Math.max(0, Math.min(1,
+        (performance.now() - instanteUltimoMovimento) / velocidade
+    ));
+
+    return {
+        x: anterior.x + (atual.x - anterior.x) * progresso,
+        y: anterior.y + (atual.y - anterior.y) * progresso
+    };
+}
+
 // ÁUDIO
 
 let contextoAudio = null;
@@ -362,59 +411,58 @@ btnPausar.addEventListener("click", alternarPausa);
 
 document.addEventListener("keydown", function(event) {
 
-    const teclaEnter = event.key === "Enter" || event.keyCode === 13;
-    const teclaEspaco = event.code === "Space" || event.key === " " || event.keyCode === 32;
+    const tecla = event.key;
+    const teclaEnter = tecla === "Enter" || event.keyCode === 13;
+    const teclaEspaco = event.code === "Space" || tecla === " " || event.keyCode === 32;
+    const teclaEscape = tecla === "Escape" || event.keyCode === 27;
 
-    const teclas = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", " "];
+    // ESC: VOLTAR AO INDEX
+    if (teclaEscape) {
+        event.preventDefault();
+        window.location.href = "index.html";
+        return;
+    }
 
-    if (teclas.includes(event.key) || teclaEnter || teclaEspaco) {
+    if (
+        ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(tecla) ||
+        teclaEnter ||
+        teclaEspaco
+    ) {
         event.preventDefault();
     }
 
-    // ENTER / OK: INICIAR, PAUSAR, CONTINUAR OU JOGAR NOVAMENTE.
-    if (teclaEnter) {
+    // ENTER / OK E ESPAÇO: INICIAR, PAUSAR, CONTINUAR OU REINICIAR.
+    if (teclaEnter || teclaEspaco) {
 
-        // Evita alternar pausa/continuação quando o botão fica pressionado.
+        // Evita alternar pausa/continuação quando a tecla fica pressionada.
         if (event.repeat) return;
 
         iniciarAudio();
 
+        // Não interrompe nem altera a contagem regressiva.
         if (contagemAtiva) return;
 
+        // Início de fase ou continuação após avançar de fase.
         if (aguardandoEnter) {
             iniciarPartida();
             return;
         }
 
+        // Durante a partida, pausa; se estiver pausado, continua.
         if (jogoAtivo || jogoPausado) {
             alternarPausa();
             return;
         }
 
-        // Na tela inicial ou após o Game Over, um único ENTER/OK inicia tudo.
+        // Na tela inicial ou após o Game Over, inicia uma nova partida.
         iniciarJogo();
         iniciarPartida();
         return;
     }
 
-    // ESPAÇO mantém o comportamento anterior de iniciar ou continuar fases.
-    if (teclaEspaco) {
-        if (event.repeat) return;
-
-        iniciarAudio();
-
-        if (aguardandoEnter) {
-            iniciarPartida();
-        } else if (!jogoAtivo && !jogoPausado && !contagemAtiva) {
-            iniciarJogo();
-            iniciarPartida();
-        }
-        return;
-    }
-
     if (!jogoAtivo) return;
 
-    switch (event.key) {
+    switch (tecla) {
 
         case "ArrowUp":
             solicitarDirecao("cima");
@@ -502,13 +550,17 @@ function solicitarDirecao(novaDirecao) {
 
 function iniciarJogo() {
 
+    cenaMorte = null;
+
     if (jogoAtivo || aguardandoEnter || contagemAtiva) return;
 
     fase = 1;
     frutasNaFase = 0;
     frutasParaAvancar = 5;
     atualizarMarcadorFrutas();
-    velocidade = 130;
+    velocidade = Number(nivelVelocidadeElemento.value);
+    nivelVelocidadeElemento.disabled = true;
+    seletorVelocidade.style.opacity = "0.55";
     criarFase();
 
     jogoPausado = false;
@@ -689,6 +741,9 @@ function atualizar() {
 
     if (!jogoAtivo) return;
 
+    cobrinhaAnterior = cobrinha.map(parte => ({ x: parte.x, y: parte.y }));
+    instanteUltimoMovimento = performance.now();
+
     direcao = proximaDirecao;
 
     const cabeca = {
@@ -828,11 +883,15 @@ function atualizar() {
         atualizarMarcadorFrutas();
 
         if (frutasNaFase >= frutasParaAvancar) {
+            // Ao avançar de fase, mantém exatamente a velocidade atual.
+            // A próxima fase só começa quando o jogador pressionar Enter/Espaço.
             avancarFase();
+        } else {
+            // A aceleração progressiva acontece durante a fase,
+            // sem alterar a velocidade no momento da transição.
+            velocidade = Math.max(LIMITE_VELOCIDADE, velocidade - 1);
+            iniciarMovimento();
         }
-
-        velocidade = Math.max(LIMITE_VELOCIDADE, velocidade - 1);
-        iniciarMovimento();
 
     } else {
 
@@ -1168,8 +1227,10 @@ function desenhar() {
     // ÁRVORES E PEDRAS DO CENÁRIO
     paredes.forEach(function(parte) {
 
-        const x = parte.x * TAMANHO;
-        const y = parte.y * TAMANHO;
+        // Obstáculos e árvores são fixos no cenário; não usam interpolação da cobrinha.
+        const posicao = { x: parte.x, y: parte.y };
+        const x = posicao.x * TAMANHO;
+        const y = posicao.y * TAMANHO;
         const centroX = x + TAMANHO / 2;
         const centroY = y + TAMANHO / 2;
 
@@ -1345,8 +1406,9 @@ function desenhar() {
 
         if (indice === 0) return;
 
-        const x = parte.x * TAMANHO;
-        const y = parte.y * TAMANHO;
+        const posicao = obterPosicaoVisual(parte, indice);
+        const x = posicao.x * TAMANHO;
+        const y = posicao.y * TAMANHO;
 
         ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
 
@@ -1408,9 +1470,10 @@ function desenhar() {
     if (cobrinha.length > 0) {
 
         const cabeca = cobrinha[0];
+        const posicaoCabeca = obterPosicaoVisual(cabeca, 0);
 
-        const x = cabeca.x * TAMANHO;
-        const y = cabeca.y * TAMANHO;
+        const x = posicaoCabeca.x * TAMANHO;
+        const y = posicaoCabeca.y * TAMANHO;
 
         const centroX = x + TAMANHO / 2;
         const centroY = y + TAMANHO / 2;
@@ -1566,11 +1629,56 @@ function desenhar() {
 
     }
 
+    desenharCenaMorte();
+
+}
+
+// EFEITO VISUAL DA MORTE: a cobrinha pisca em vermelho e a tela pulsa.
+function desenharCenaMorte() {
+    if (!cenaMorte) return;
+
+    const decorrido = performance.now() - cenaMorte.inicio;
+    const progresso = Math.min(1, decorrido / 1100);
+    const pulso = 0.12 + Math.abs(Math.sin(decorrido / 85)) * 0.20;
+
+    ctx.save();
+    ctx.fillStyle = `rgba(210, 20, 35, ${pulso * (1 - progresso * 0.35)})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // A cobrinha fica avermelhada e desaparece gradualmente da cauda à cabeça.
+    const partes = cenaMorte.cobrinha;
+    partes.forEach((parte, indice) => {
+        const atraso = indice * 75;
+        const intensidade = Math.max(0, 1 - Math.max(0, decorrido - atraso) / 700);
+        if (intensidade <= 0) return;
+
+        const x = parte.x * TAMANHO + TAMANHO / 2;
+        const y = parte.y * TAMANHO + TAMANHO / 2;
+        ctx.globalAlpha = intensidade;
+        ctx.fillStyle = indice === 0 ? "#ffefef" : "#ff3434";
+        ctx.beginPath();
+        ctx.arc(x, y, TAMANHO * (0.43 + Math.sin(decorrido / 65) * 0.035), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#7a0712";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    });
+
+    ctx.globalAlpha = 1;
+    if (progresso < 0.85) {
+        ctx.fillStyle = `rgba(255,255,255,${Math.max(0, 1 - progresso)})`;
+        ctx.font = "bold 30px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("✖", canvas.width / 2, canvas.height / 2);
+    }
+    ctx.restore();
 }
 
 // FINALIZAR JOGO
 
 function finalizarJogo(resultado) {
+
+    if (cenaMorte) return;
 
     jogoAtivo = false;
     jogoPausado = false;
@@ -1597,21 +1705,40 @@ function finalizarJogo(resultado) {
 
     somColisao();
 
-    btnIniciar.style.display = "block";
-    btnIniciar.textContent = "JOGAR NOVAMENTE";
+    cenaMorte = {
+        inicio: performance.now(),
+        cobrinha: cobrinha.map(parte => ({ x: parte.x, y: parte.y })),
+        resultado: resultado
+    };
 
-    mensagem.querySelector("h2").textContent = "FIM DE JOGO!";
+    mensagem.classList.add("oculto");
+    btnIniciar.style.display = "none";
 
-    mensagem.querySelector("p").textContent =
-        resultado + " Pontuação: " + pontuacao;
+    // Exibe a tela de fim somente depois da animação de morte.
+    setTimeout(() => {
+        if (!cenaMorte) return;
+        mensagem.querySelector("h2").textContent = "FIM DE JOGO!";
+        mensagem.querySelector("p").textContent =
+            cenaMorte.resultado + " Pontuação: " + pontuacao;
+        btnIniciar.style.display = "block";
+        btnIniciar.textContent = "JOGAR NOVAMENTE";
 
-    mensagem.classList.remove("oculto");
+        // Após morrer, libera a escolha para a próxima partida e volta
+        // a deixar Velocidade 1 como opção padrão.
+        nivelVelocidadeElemento.disabled = false;
+        nivelVelocidadeElemento.value = "350";
+        seletorVelocidade.style.opacity = "1";
+
+        mensagem.classList.remove("oculto");
+    }, 1150);
 
 }
 
 // REINICIAR JOGO
 
 function reiniciarJogo() {
+
+    cenaMorte = null;
 
     clearInterval(intervalo);
     clearInterval(intervaloContagem);
@@ -1652,6 +1779,10 @@ function reiniciarJogo() {
 
     btnPausar.textContent = "PAUSAR";
 
+    // A velocidade só pode ser escolhida antes de iniciar uma nova partida.
+    nivelVelocidadeElemento.disabled = false;
+    seletorVelocidade.style.opacity = "1";
+
     btnIniciar.style.display = "block";
     btnIniciar.textContent = "INICIAR JOGO";
 
@@ -1665,6 +1796,14 @@ function reiniciarJogo() {
     desenhar();
 
 }
+
+// RENDERIZAÇÃO CONTÍNUA: a lógica anda por casas, enquanto a imagem
+// é atualizada a cada quadro para o movimento parecer um deslizar constante.
+function animarCobrinha() {
+    if (jogoAtivo || cenaMorte) desenhar();
+    requestAnimationFrame(animarCobrinha);
+}
+requestAnimationFrame(animarCobrinha);
 
 // DESENHO INICIAL
 
