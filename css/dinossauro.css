@@ -169,3 +169,31 @@ main {
     .seletor-cores-inicio .lista-cores { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .seletor-cores-inicio .cor-opcao { min-height: 34px; }
 }
+/* AJUSTES PARA CELULAR */
+@media (max-width: 650px) {
+
+    /* CARD DE CONTROLES MAIS COMPACTO */
+    .painel-esquerdo .instrucoes {
+        padding: 10px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 12px;
+        row-gap: 5px;
+    }
+
+    .painel-esquerdo .instrucoes h3 {
+        grid-column: 1 / -1;
+        margin-bottom: 3px;
+    }
+
+    .painel-esquerdo .instrucoes p {
+        margin: 0;
+        line-height: 1.35;
+    }
+
+    /* CENÁRIO MAIOR */
+    .area-jogo {
+        aspect-ratio: 16 / 10;
+    }
+
+}
