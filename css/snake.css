@@ -20,7 +20,6 @@ body {
 }
 
 /* CABEÇALHO */
-
 .topo {
     position: relative;
     width: 100%;
@@ -51,7 +50,6 @@ body {
 }
 
 /* ÁREA PRINCIPAL */
-
 main {
     flex: 1;
     min-height: 0;
@@ -70,7 +68,6 @@ main {
 }
 
 /* INFORMAÇÕES */
-
 .informacoes {
     width: 100%;
     display: flex;
@@ -104,7 +101,6 @@ main {
 }
 
 /* ÁREA DO JOGO */
-
 .area-jogo {
     display: flex;
     align-items: center;
@@ -143,7 +139,6 @@ canvas {
 }
 
 /* MENSAGENS */
-
 .mensagem {
     position: absolute;
     inset: 0;
@@ -199,7 +194,6 @@ canvas {
 }
 
 /* PAINEL DE CONTROLES */
-
 .painel-controles {
     width: 180px;
     min-width: 180px;
@@ -264,7 +258,6 @@ canvas {
 }
 
 /* CONTROLES DE TOQUE */
-
 .controles-toque {
     display: none;
     flex-direction: column;
@@ -293,78 +286,26 @@ canvas {
 }
 
 /* AJUSTE EXCLUSIVO PARA TV E TELAS BAIXAS */
-
 @media (min-width: 801px) and (max-height: 950px) {
-
-    .topo {
-        height: 55px;
-        min-height: 55px;
-    }
-
-    main {
-        padding: 5px;
-    }
-
-    .informacoes {
-        margin-bottom: 6px;
-    }
-
-    .informacoes div {
-        padding: 4px 10px;
-    }
-
-    .informacoes span {
-        font-size: 10px;
-    }
-
-    .informacoes strong {
-        font-size: 18px;
-    }
-
-    .coluna-jogo {
-        width: min(1125px, calc((100dvh - 155px) * 1.25));
-    }
-
-    .campo-jogo {
-        width: 100%;
-        height: min(calc(100dvh - 155px), 900px);
-    }
-
-    .painel-controles {
-        padding: 10px;
-        gap: 10px;
-    }
-
-    .painel-controles h2 {
-        font-size: 14px;
-    }
-
-    .item-controle {
-        gap: 4px;
-    }
-
-    .tecla {
-        padding: 5px 8px;
-    }
-
-    .item-controle p {
-        font-size: 10px;
-    }
-
-    .botoes-jogo {
-        gap: 6px;
-    }
-
-    .botoes-jogo button {
-        padding: 8px 12px;
-        font-size: 11px;
-    }
+    .topo { height: 55px; min-height: 55px; }
+    main { padding: 5px; }
+    .informacoes { margin-bottom: 6px; }
+    .informacoes div { padding: 4px 10px; }
+    .informacoes span { font-size: 10px; }
+    .informacoes strong { font-size: 18px; }
+    .coluna-jogo { width: min(1125px, calc((100dvh - 155px) * 1.25)); }
+    .campo-jogo { width: 100%; height: min(calc(100dvh - 155px), 900px); }
+    .painel-controles { padding: 10px; gap: 10px; }
+    .painel-controles h2 { font-size: 14px; }
+    .item-controle { gap: 4px; }
+    .tecla { padding: 5px 8px; }
+    .item-controle p { font-size: 10px; }
+    .botoes-jogo { gap: 6px; }
+    .botoes-jogo button { padding: 8px 12px; font-size: 11px; }
 }
 
 /* CELULAR E TELAS ESTREITAS */
-
 @media (max-width: 800px) {
-
     html,
     body {
         height: auto;
@@ -373,71 +314,144 @@ canvas {
         overflow-y: auto;
     }
 
+    body { min-height: 100dvh; }
+
     .topo h1 {
         font-size: 16px;
         letter-spacing: 2px;
     }
 
     main {
+        display: block;
+        padding: 12px 10px 24px;
         overflow: visible;
-        align-items: flex-start;
     }
+
+    .painel {
+        width: 100%;
+        min-width: 0;
+    }
+
+    /* Quatro indicadores em duas colunas, sem ultrapassar a tela. */
+    .informacoes {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    .informacoes div {
+        width: 100%;
+        min-width: 0;
+        padding: 8px 5px;
+        text-align: center;
+    }
+
+    .informacoes span {
+        font-size: 10px;
+        letter-spacing: 1px;
+        line-height: 1.25;
+    }
+
+    .informacoes strong { font-size: 21px; }
 
     .area-jogo {
         flex-direction: column;
         width: 100%;
+        max-width: 100%;
+        gap: 0;
     }
 
     .coluna-jogo {
         width: 100%;
+        max-width: 100%;
     }
 
     .campo-jogo {
-        width: min(100%, calc(100vw - 30px), calc(100dvh - 250px));
+        width: min(100%, calc(100vw - 20px));
         height: auto;
         aspect-ratio: 1;
     }
 
-    .controles-toque {
-        display: flex;
+    /* A tela inicial/fim de jogo pode rolar dentro do tabuleiro
+       quando o conteúdo for maior que a área disponível. */
+    .mensagem {
+        justify-content: flex-start;
+        gap: 10px;
+        padding: 12px 9px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
     }
 
+    .mensagem > * { flex-shrink: 0; }
+
+    .mensagem h2 {
+        font-size: clamp(25px, 7vw, 34px);
+        letter-spacing: 3px;
+    }
+
+    .mensagem p {
+        max-width: 100%;
+        font-size: 12px;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+
+    .mensagem button {
+        max-width: 100%;
+        padding: 11px 18px;
+        margin-bottom: 3px;
+    }
+
+    /* O seletor de velocidade criado pelo JavaScript. */
+    #selecaoVelocidade {
+        margin: 4px 0 !important;
+        gap: 5px !important;
+    }
+
+    #selecaoVelocidade label { font-size: 11px !important; }
+    #nivelVelocidade { padding: 7px 10px !important; font-size: 13px !important; }
+
+    .controles-toque { display: flex; }
+
     .painel-controles {
-        width: min(100%, 500px);
+        width: 100%;
+        max-width: 500px;
         min-width: 0;
+        margin: 12px auto 0;
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 12px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px 8px;
+        padding: 14px 10px;
     }
 
     .painel-controles h2,
-    .botoes-jogo {
-        grid-column: 1 / -1;
-    }
+    .botoes-jogo { grid-column: 1 / -1; }
 
     .botoes-jogo {
         flex-direction: row;
+        gap: 10px;
+    }
+
+    .botoes-jogo button {
+        flex: 1;
+        min-width: 0;
+        padding: 12px 8px;
     }
 }
 
 /* CELULARES PEQUENOS */
-
 @media (max-width: 400px) {
-
-    .topo h1 {
-        font-size: 13px;
-    }
-
-    .campo-jogo {
-        width: min(100%, calc(100vw - 30px), calc(100dvh - 250px));
-    }
-
-    .direcional {
-        width: 48px;
-        height: 43px;
-    }
-
-    .mensagem h2 {
-        font-size: 32px;
-    }
+    .topo { padding: 0 12px; }
+    .topo h1 { font-size: 13px; letter-spacing: 1px; }
+    .voltar { font-size: 12px; }
+    .campo-jogo { width: min(100%, calc(100vw - 20px)); }
+    .direcional { width: 48px; height: 43px; }
+    .mensagem { gap: 8px; padding: 9px 7px; }
+    .mensagem h2 { font-size: 27px; }
+    .mensagem p { font-size: 11px; }
+    .painel-controles { gap: 10px 6px; }
+    .item-controle p { font-size: 10px; }
 }
