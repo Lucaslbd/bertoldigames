@@ -34,6 +34,117 @@ const paragrafoMensagem = mensagem.querySelector("p");
 if (paragrafoMensagem) mensagem.insertBefore(seletorVelocidade, paragrafoMensagem);
 const nivelVelocidadeElemento = seletorVelocidade.querySelector("select");
 
+// MEMORIZAR A ÚLTIMA VELOCIDADE ESCOLHIDA
+const CHAVE_VELOCIDADE_SNAKE = "snakeClassicVelocidadeSelecionada";
+const velocidadesDisponiveis = ["350", "150", "110", "80"];
+const velocidadeSalva = localStorage.getItem(CHAVE_VELOCIDADE_SNAKE);
+nivelVelocidadeElemento.value = velocidadesDisponiveis.includes(velocidadeSalva)
+    ? velocidadeSalva
+    : "350";
+nivelVelocidadeElemento.addEventListener("change", function() {
+    localStorage.setItem(CHAVE_VELOCIDADE_SNAKE, nivelVelocidadeElemento.value);
+});
+
+// COBRAS DESBLOQUEÁVEIS: uma nova aparência a cada fase alcançada
+const coresCobrinha = [
+    { id: "verde", nome: "Verde", fase: 1, corpo: ["#63ff9b", "#00cc70", "#008f50"], cabeca: ["#a0ffba", "#00ee85", "#008c50"] },
+    { id: "azul", nome: "Azul", fase: 2, corpo: ["#8bdcff", "#238fe0", "#14539b"], cabeca: ["#c5f0ff", "#38b6ff", "#1264b0"] },
+    { id: "vermelho", nome: "Vermelho", fase: 3, corpo: ["#ff9a91", "#e53935", "#8f1717"], cabeca: ["#ffd0c9", "#ff5148", "#a91e1e"] },
+    { id: "dourado", nome: "Dourado", fase: 4, corpo: ["#fff0a1", "#e0a51b", "#91600b"], cabeca: ["#fff8c9", "#ffd13d", "#a66c08"] },
+    { id: "roxo", nome: "Roxo", fase: 5, corpo: ["#d9a7ff", "#9852d1", "#54227e"], cabeca: ["#efd5ff", "#b875ed", "#67309a"] },
+    { id: "onix", nome: "Ônix", fase: 6, corpo: ["#aeb6c2", "#555e6d", "#252a35"], cabeca: ["#e0e5ed", "#747f91", "#303744"] },
+    { id: "laranja", nome: "Laranja", fase: 7, corpo: ["#ffd0a0", "#ed7b2e", "#9a4017"], cabeca: ["#ffe0bd", "#ff963f", "#b94e1c"] },
+    { id: "turquesa", nome: "Turquesa", fase: 8, corpo: ["#a8f0e4", "#28aa9d", "#17645f"], cabeca: ["#d2fff6", "#43cbbb", "#187b73"] },
+    { id: "rosa", nome: "Rosa", fase: 9, corpo: ["#ffc3dc", "#d96b9b", "#873d65"], cabeca: ["#ffe0ed", "#ed8ab4", "#a74778"] },
+    { id: "gelo", nome: "Gelo", fase: 10, corpo: ["#f4f8ff", "#c9d9e8", "#71899f"], cabeca: ["#ffffff", "#e1efff", "#8da9c2"] },
+    { id: "lima", nome: "Lima", fase: 11, corpo: ["#e5f7a0", "#9bbd36", "#58751d"], cabeca: ["#f2ffc7", "#b9df4b", "#668b20"] }
+];
+const CHAVE_COR_COBRINHA = "snakeClassicCorSelecionada";
+const CHAVE_MAIOR_FASE = "snakeClassicMaiorFaseDesbloqueada";
+let maiorFaseDesbloqueada = Math.max(1, Number(localStorage.getItem(CHAVE_MAIOR_FASE)) || 1);
+let corCobrinhaSelecionada = localStorage.getItem(CHAVE_COR_COBRINHA) || "verde";
+const seletorCores = document.createElement("div");
+seletorCores.id = "selecaoCoresCobrinha";
+seletorCores.innerHTML = `
+    <label>ESCOLHA SUA COBRINHA</label>
+    <div class="lista-cores-cobrinha"></div>
+    <small class="aviso-cor-cobrinha"></small>
+    <small class="proxima-cor-cobrinha"></small>
+`;
+const estiloCoresCobrinha = document.createElement("style");
+estiloCoresCobrinha.textContent = `
+    #selecaoCoresCobrinha { margin: 10px 0 12px; display:flex; flex-direction:column; align-items:center; gap:7px; width:100%; }
+    #selecaoCoresCobrinha > label { font-size:13px; font-weight:bold; }
+    .lista-cores-cobrinha { display:grid; grid-template-columns:repeat(6, 28px); gap:7px; justify-content:center; }
+    .cor-cobrinha { width:28px; height:28px; border:2px solid rgba(255,255,255,.65); border-radius:50%; cursor:pointer; position:relative; box-shadow:0 1px 4px #0008; }
+    .cor-cobrinha.selecionada { outline:2px solid #00aaff; outline-offset:2px; }
+    .cor-cobrinha.bloqueada { filter:grayscale(1); opacity:.42; cursor:not-allowed; }
+    .cor-cobrinha.bloqueada::after { content:'🔒'; position:absolute; inset:0; display:grid; place-items:center; font-size:13px; text-shadow:0 1px 3px #000; }
+    .aviso-cor-cobrinha,.proxima-cor-cobrinha { font-size:11px; text-align:center; line-height:1.3; }
+    .proxima-cor-cobrinha { opacity:.8; max-width:230px; }
+`;
+document.head.appendChild(estiloCoresCobrinha);
+seletorVelocidade.insertAdjacentElement("afterend", seletorCores);
+const listaCoresCobrinha = seletorCores.querySelector(".lista-cores-cobrinha");
+const avisoCorCobrinha = seletorCores.querySelector(".aviso-cor-cobrinha");
+const proximaCorCobrinha = seletorCores.querySelector(".proxima-cor-cobrinha");
+function renderizarCoresCobrinha() {
+    listaCoresCobrinha.innerHTML = "";
+    coresCobrinha.forEach(cor => {
+        const liberada = maiorFaseDesbloqueada >= cor.fase;
+        const botao = document.createElement("button");
+        botao.type = "button";
+        botao.className = "cor-cobrinha" + (corCobrinhaSelecionada === cor.id ? " selecionada" : "") + (!liberada ? " bloqueada" : "");
+        botao.style.background = `linear-gradient(135deg, ${cor.corpo[0]}, ${cor.corpo[1]} 55%, ${cor.corpo[2]})`;
+        botao.title = liberada ? `${cor.nome} — disponível` : `${cor.nome} — desbloqueia na fase ${cor.fase}`;
+        botao.setAttribute("aria-label", botao.title);
+        botao.disabled = !liberada;
+        botao.addEventListener("click", () => {
+            corCobrinhaSelecionada = cor.id;
+            localStorage.setItem(CHAVE_COR_COBRINHA, cor.id);
+            renderizarCoresCobrinha();
+            desenhar();
+        });
+        listaCoresCobrinha.appendChild(botao);
+    });
+    const atual = coresCobrinha.find(c => c.id === corCobrinhaSelecionada) || coresCobrinha[0];
+    avisoCorCobrinha.textContent = `${atual.nome} selecionado`;
+    const proxima = coresCobrinha.find(c => maiorFaseDesbloqueada < c.fase);
+    proximaCorCobrinha.textContent = proxima ? `Próxima cobra: ${proxima.nome} — fase ${proxima.fase}.` : "Todas as cobras desbloqueadas!";
+}
+function obterCoresCobrinha() {
+    return coresCobrinha.find(c => c.id === corCobrinhaSelecionada) || coresCobrinha[0];
+}
+
+// NAVEGAÇÃO DAS COBRAS PELO TECLADO/CONTROLE (SETAS)
+function moverSelecaoCobrinha(tecla) {
+    const botoes = Array.from(listaCoresCobrinha.querySelectorAll(".cor-cobrinha"));
+    if (!botoes.length) return;
+
+    let indice = coresCobrinha.findIndex(cor => cor.id === corCobrinhaSelecionada);
+    if (indice < 0) indice = 0;
+
+    const colunas = 6;
+    let proximo = indice;
+    const passo = tecla === "ArrowLeft" ? -1 : tecla === "ArrowRight" ? 1 :
+        tecla === "ArrowUp" ? -colunas : colunas;
+
+    for (let tentativa = 0; tentativa < coresCobrinha.length; tentativa++) {
+        const candidato = proximo + passo;
+        if (candidato < 0 || candidato >= coresCobrinha.length) break;
+        // Impede que esquerda/direita pulem para a linha seguinte.
+        if (Math.abs(passo) === 1 && Math.floor(candidato / colunas) !== Math.floor(proximo / colunas)) break;
+        proximo = candidato;
+        if (maiorFaseDesbloqueada >= coresCobrinha[proximo].fase) {
+            corCobrinhaSelecionada = coresCobrinha[proximo].id;
+            localStorage.setItem(CHAVE_COR_COBRINHA, corCobrinhaSelecionada);
+            renderizarCoresCobrinha();
+            desenhar();
+            return;
+        }
+    }
+}
+
 // A seleção de dificuldade foi substituída por fases automáticas.
 const informacoes = document.querySelector(".informacoes");
 const faseElemento = document.createElement("div");
@@ -92,6 +203,10 @@ const CHAVE_RECORDE = "snakeClassicRecorde";
 let recorde = Number(localStorage.getItem(CHAVE_RECORDE)) || 0;
 
 recordeElemento.textContent = recorde;
+if (!coresCobrinha.some(c => c.id === corCobrinhaSelecionada && maiorFaseDesbloqueada >= c.fase)) {
+    corCobrinhaSelecionada = "verde";
+}
+renderizarCoresCobrinha();
 
 // FASES INFINITAS E CENÁRIOS ALEATÓRIOS
 let fase = 1;
@@ -142,6 +257,12 @@ function criarFase() {
 
 function avancarFase() {
     fase++;
+    if (fase > maiorFaseDesbloqueada) {
+        maiorFaseDesbloqueada = fase;
+        localStorage.setItem(CHAVE_MAIOR_FASE, maiorFaseDesbloqueada);
+        renderizarCoresCobrinha();
+    }
+    seletorCores.style.display = "none";
     frutasNaFase = 0;
     frutasParaAvancar *= 2;
     atualizarMarcadorFrutas();
@@ -459,6 +580,15 @@ document.addEventListener("keydown", function(event) {
         return;
     }
 
+    // Na tela inicial ou de fim de jogo, as setas escolhem a cobrinha.
+    // Durante a partida, continuam controlando a direção do movimento.
+    const ehSeta = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(tecla);
+    const seletorVisivel = seletorCores.style.display !== "none" && !mensagem.classList.contains("oculto");
+    if (ehSeta && !jogoAtivo && !jogoPausado && !contagemAtiva && seletorVisivel) {
+        moverSelecaoCobrinha(tecla);
+        return;
+    }
+
     if (!jogoAtivo) return;
 
     switch (tecla) {
@@ -550,6 +680,8 @@ function solicitarDirecao(novaDirecao) {
 function iniciarJogo() {
 
     cenaMorte = null;
+    seletorCores.style.display = "flex";
+    renderizarCoresCobrinha();
 
     if (jogoAtivo || aguardandoEnter || contagemAtiva) return;
 
@@ -873,6 +1005,7 @@ function atualizar() {
             recordeElemento.textContent = recorde;
 
             localStorage.setItem(CHAVE_RECORDE, recorde);
+            renderizarCoresCobrinha();
 
         }
 
@@ -1439,9 +1572,10 @@ function desenhar() {
             y + TAMANHO
         );
 
-        gradiente.addColorStop(0, "#63ff9b");
-        gradiente.addColorStop(0.5, "#00cc70");
-        gradiente.addColorStop(1, "#008f50");
+        const coresAtuais = obterCoresCobrinha();
+        gradiente.addColorStop(0, coresAtuais.corpo[0]);
+        gradiente.addColorStop(0.5, coresAtuais.corpo[1]);
+        gradiente.addColorStop(1, coresAtuais.corpo[2]);
 
         desenharSegmento(
             x + 1,
@@ -1490,9 +1624,10 @@ function desenhar() {
             y + TAMANHO
         );
 
-        gradienteCabeca.addColorStop(0, "#a0ffba");
-        gradienteCabeca.addColorStop(0.4, "#00ee85");
-        gradienteCabeca.addColorStop(1, "#008c50");
+        const coresAtuais = obterCoresCobrinha();
+        gradienteCabeca.addColorStop(0, coresAtuais.cabeca[0]);
+        gradienteCabeca.addColorStop(0.4, coresAtuais.cabeca[1]);
+        gradienteCabeca.addColorStop(1, coresAtuais.cabeca[2]);
 
         ctx.fillStyle = gradienteCabeca;
 
@@ -1719,11 +1854,12 @@ function finalizarJogo(resultado) {
             cenaMorte.resultado + " Pontuação: " + pontuacao;
         btnIniciar.style.display = "block";
         btnIniciar.textContent = "JOGAR NOVAMENTE";
+        seletorCores.style.display = "flex";
+        renderizarCoresCobrinha();
 
-        // Após morrer, libera a escolha para a próxima partida e volta
-        // a deixar Velocidade 1 como opção padrão.
+        // Após morrer, libera a escolha para a próxima partida,
+        // mantendo a última velocidade selecionada.
         nivelVelocidadeElemento.disabled = false;
-        nivelVelocidadeElemento.value = "350";
         seletorVelocidade.style.opacity = "1";
 
         mensagem.classList.remove("oculto");
@@ -1736,6 +1872,8 @@ function finalizarJogo(resultado) {
 function reiniciarJogo() {
 
     cenaMorte = null;
+    seletorCores.style.display = "flex";
+    renderizarCoresCobrinha();
 
     clearInterval(intervalo);
     clearInterval(intervaloContagem);

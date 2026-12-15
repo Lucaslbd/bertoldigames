@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dinossauro - BertoldiGames</title>
+    <link rel="stylesheet" href="css/dinossauro.css">
+</head>
+<body>
+    <header class="topo">
+        <a href="index.html" class="voltar">← BertoldiGames</a>
+        <h1>DINOSSAURO</h1>
+        <span class="atalho">ESC: SAIR</span>
+    </header>
+
+    <main>
+        <section class="jogo-container">
+            <aside class="painel-info painel-esquerdo">
+                <div class="informacao-item">
+                    <span>PONTUAÇÃO</span>
+                    <strong id="pontuacao">00000</strong>
+                </div>
+                <div class="informacao-item">
+                    <span>RECORDE</span>
+                    <strong id="recorde">00000</strong>
+                </div>
+                <div class="instrucoes">
+                    <h3>CONTROLES</h3>
+                    <p><b>ESPAÇO / ↑ / OK</b><br>Pular</p>
+                    <p><b>↓</b><br>Abaixar</p>
+                    <p><b>CLIQUE / TOQUE</b><br>Pular</p>
+                    <p><b>ENTER</b><br>Iniciar / continuar</p>
+                    <p><b>ESC</b><br>Voltar ao início</p>
+                </div>
+            </aside>
+
+            <section class="centro-jogo">
+                <div class="area-jogo">
+                    <canvas id="canvasJogo" width="900" height="420" aria-label="Jogo do dinossauro"></canvas>
+                    <div id="mensagem" class="mensagem">
+                        <div class="cartao-mensagem">
+                            <span class="subtitulo">BERTOLDIGAMES APRESENTA</span>
+                            <h2 id="tituloMensagem">DINO RUN</h2>
+                            <p id="textoMensagem">Prepare-se para correr!</p>
+                            <div class="seletor-cores seletor-cores-inicio">
+                                <h3>ESCOLHA A COR DO DINOSSAURO</h3>
+                                <p class="progresso-cores" id="progressoCores">Próxima cor: 10.000 pontos</p>
+                                <div class="lista-cores" id="listaCores" aria-label="Cores desbloqueáveis"></div>
+                            </div>
+                            <button id="btnIniciar" type="button">JOGAR</button>
+                            <small>Espaço, ↑, clique ou OK para pular</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="barra-inferior">
+                    <span>DESVIE DOS OBSTÁCULOS E BATA SEU RECORDE!</span>
+                    <div class="botoes-jogo">
+                        <button id="btnAbaixar" type="button" aria-label="Manter pressionado para abaixar">ABAIXAR</button>
+                        <button id="btnSom" type="button" aria-pressed="true">SOM: LIGADO</button>
+                    </div>
+                </div>
+            </section>
+
+            <aside class="painel-info painel-direito">
+                <div class="painel-extra estatisticas">
+                    <h3>ESTATÍSTICAS</h3>
+                    <p><span>Partidas</span><strong id="totalPartidas">0</strong></p>
+                    <p><span>Obstáculos</span><strong id="totalObstaculos">0</strong></p>
+                    <p><span>Melhor distância</span><strong id="melhorDistancia">0</strong></p>
+                </div>
+                <div class="painel-extra">
+                    <h3>MISSÃO</h3>
+                    <p>Corra o máximo que conseguir. A velocidade aumenta aos poucos e os obstáculos ficam cada vez mais desafiadores.</p>
+                </div>
+                <div class="painel-extra">
+                    <h3>DICA</h3>
+                    <p>Use o pulo para os cactos e abaixe para passar por baixo dos pterodáctilos.</p>
+                </div>
+            </aside>
+        </section>
+    </main>
+
+    <script src="javascript/dinossauro.js"></script>
+</body>
+</html>
