@@ -24,13 +24,9 @@
                     <span>RECORDE</span>
                     <strong id="recorde">00000</strong>
                 </div>
-                <div class="instrucoes">
-                    <h3>CONTROLES</h3>
-                    <p><b>ESPAÇO / ↑ / OK</b><br>Pular</p>
-                    <p><b>↓</b><br>Abaixar</p>
-                    <p><b>CLIQUE / TOQUE</b><br>Pular</p>
-                    <p><b>ENTER</b><br>Iniciar / continuar</p>
-                    <p><b>ESC</b><br>Voltar ao início</p>
+                <div class="informacao-item painel-vidas">
+                    <span>VIDAS</span>
+                    <strong id="vidas" aria-label="1 vida">❤️ 1</strong>
                 </div>
             </aside>
 
@@ -42,10 +38,10 @@
                             <span class="subtitulo">BERTOLDIGAMES APRESENTA</span>
                             <h2 id="tituloMensagem">DINO RUN</h2>
                             <p id="textoMensagem">Prepare-se para correr!</p>
-                            <div class="seletor-cores seletor-cores-inicio">
-                                <h3>ESCOLHA A COR DO DINOSSAURO</h3>
-                                <p class="progresso-cores" id="progressoCores">Próxima cor: 10.000 pontos</p>
-                                <div class="lista-cores" id="listaCores" aria-label="Cores desbloqueáveis"></div>
+                            <div class="seletor-cores">
+                                <span class="titulo-cores">ESCOLHA SEU DINOSSAURO</span>
+                                <p id="progressoCores">Próxima cor: 10.000 pontos</p>
+                                <div id="listaCores" class="lista-cores"></div>
                             </div>
                             <button id="btnIniciar" type="button">JOGAR</button>
                             <small>Espaço, ↑, clique ou OK para pular</small>
@@ -55,7 +51,7 @@
                 <div class="barra-inferior">
                     <span>DESVIE DOS OBSTÁCULOS E BATA SEU RECORDE!</span>
                     <div class="botoes-jogo">
-                        <button id="btnAbaixar" type="button" aria-label="Manter pressionado para abaixar">ABAIXAR</button>
+                        <button id="btnAbaixar" class="btn-abaixar" type="button">⬇ ABAIXAR</button>
                         <button id="btnSom" type="button" aria-pressed="true">SOM: LIGADO</button>
                     </div>
                 </div>
@@ -68,13 +64,13 @@
                     <p><span>Obstáculos</span><strong id="totalObstaculos">0</strong></p>
                     <p><span>Melhor distância</span><strong id="melhorDistancia">0</strong></p>
                 </div>
-                <div class="painel-extra">
-                    <h3>MISSÃO</h3>
-                    <p>Corra o máximo que conseguir. A velocidade aumenta aos poucos e os obstáculos ficam cada vez mais desafiadores.</p>
-                </div>
-                <div class="painel-extra">
-                    <h3>DICA</h3>
-                    <p>Use o pulo para os cactos e abaixe para passar por baixo dos pterodáctilos.</p>
+                <div class="instrucoes">
+                    <h3>CONTROLES</h3>
+                    <p><b>ESPAÇO / ↑ / OK</b><br>Pular</p>
+                    <p><b>↓</b><br>Abaixar</p>
+                    <p><b>CLIQUE / TOQUE</b><br>Pular</p>
+                    <p><b>ENTER</b><br>Iniciar / continuar</p>
+                    <p><b>ESC</b><br>Voltar ao início</p>
                 </div>
             </aside>
         </section>
