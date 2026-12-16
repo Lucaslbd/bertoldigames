@@ -94,6 +94,10 @@ main {
     .painel-direito { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
 @media (max-width: 650px) {
+    /* No celular, aumenta a altura do cenário para o jogo não ficar espremido.
+       Os painéis de estatísticas e controles descem naturalmente abaixo dele. */
+    .area-jogo { aspect-ratio: 16 / 10; }
+
     .topo { padding: 0 14px; height: 58px; min-height: 58px; }
     .topo h1 { font-size: 17px; letter-spacing: 2px; }
     .atalho { font-size: 9px; }
