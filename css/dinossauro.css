@@ -117,7 +117,8 @@ main {
     #btnSom, #btnAbaixar { font-size: 9px; padding: 8px; white-space: nowrap; }
     .cartao-mensagem { padding: 12px 12px; }
     .lista-cores { grid-template-columns: repeat(5, minmax(0, 1fr)); max-height: none; overflow: visible; gap: 3px; }
-    .cor-opcao { padding: 4px 1px; gap: 2px; font-size: 6px; }
+    .mensagem .cor-opcao { padding: 4px 1px; gap: 2px; font-size: 8px; min-height: 27px; }
+    .mensagem .cor-opcao .amostra { width: 8px; height: 8px; }
 }
 @media (max-width: 360px) {
     .topo h1 { font-size: 14px; }
