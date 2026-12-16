@@ -13,6 +13,7 @@
     const progressoCores = document.getElementById("progressoCores");
     const elPontos = document.getElementById("pontuacao");
     const elRecorde = document.getElementById("recorde");
+    const elVidas = document.getElementById("vidas");
     const elPartidas = document.getElementById("totalPartidas");
     const elObstaculos = document.getElementById("totalObstaculos");
     const elMelhor = document.getElementById("melhorDistancia");
@@ -120,6 +121,10 @@
     let faixaRecorde = null;
     let faixaExibidaNestaPartida = false;
     let morteAnim = null;
+    let reacaoAnim = null;
+    let vidas = 1;
+    let proximaVidaExtra = 10000;
+    let invulnerabilidade = 0;
 
     const dino = {
         x: 112, y: chaoY - 76, w: 92, h: 76, vy: 0,
@@ -136,6 +141,10 @@
     function atualizarPainel() {
         elPontos.textContent = String(Math.floor(pontos)).padStart(5, "0");
         elRecorde.textContent = String(recorde).padStart(5, "0");
+        if (elVidas) {
+            elVidas.textContent = vidas > 0 ? `❤️ ${vidas}` : "0";
+            elVidas.setAttribute("aria-label", `${vidas} ${vidas === 1 ? "vida" : "vidas"}`);
+        }
         elPartidas.textContent = stats.partidas;
         elObstaculos.textContent = stats.obstaculos;
         elMelhor.textContent = stats.melhor;
@@ -188,9 +197,11 @@
         iniciarAudio();
         cancelAnimationFrame(raf);
         estado = "jogando";
-        morteAnim = null; faixaRecorde = null; faixaExibidaNestaPartida = false;
+        morteAnim = null; reacaoAnim = null; faixaRecorde = null; faixaExibidaNestaPartida = false;
         mensagem.style.display = "none";
         pontos = 0; velocidade = 360; distancia = 0; tempoJogo = 0;
+        vidas = 1; proximaVidaExtra = 10000; invulnerabilidade = 0;
+        atualizarPainel();
         obstaculosPassados = 0; spawnEm = 1.15; objetos = []; particulas = [];
         ambiente = 0; proximoAmbiente = 650; recordeDaPartida = recorde;
         climaAtual = "sol"; climaTransicao = 0; tempoClima = 0;
@@ -223,6 +234,54 @@
     }
     function terminarJogo(tipo = "cacto", obstaculo = null) {
         if (estado !== "jogando") return;
+
+        // Com vida extra, o Dino reage de forma diferente a cada obstáculo.
+        if (vidas > 1) {
+            vidas--;
+            const alvo = obstaculo || { tipo, x: dino.x + 55, y: chaoY - 45, w: 45, h: 45 };
+            const duracoes = { rocha: .88, latao: .92, ave: .82, cacto: .86 };
+            reacaoAnim = {
+                tipo, tempo: 0, duracao: duracoes[tipo] || .86,
+                obstaculo: { ...alvo }, particulas: [],
+                inicioX: alvo.x, inicioY: alvo.y,
+                rotacao: 0, escala: 1
+            };
+            if (tipo === "rocha") {
+                for (let i = 0; i < 15; i++) {
+                    reacaoAnim.particulas.push({
+                        x: alvo.x + alvo.w / 2, y: alvo.y + alvo.h / 2,
+                        vx: (Math.random() - .5) * 260, vy: -50 - Math.random() * 230,
+                        r: 3 + Math.random() * 7, vida: .55 + Math.random() * .4
+                    });
+                }
+                som(115, .16, "triangle", .13);
+                setTimeout(() => som(85, .12, "square", .08), 90);
+            } else if (tipo === "latao") {
+                som(420, .10, "triangle", .10);
+                setTimeout(() => som(760, .13, "square", .08), 100);
+            } else if (tipo === "ave") {
+                som(660, .09, "triangle", .09);
+                setTimeout(() => som(880, .12, "triangle", .07), 90);
+            } else {
+                som(180, .12, "square", .10);
+                setTimeout(() => som(110, .14, "triangle", .08), 100);
+            }
+            objetos = objetos.filter(o => o !== obstaculo);
+            estado = "reagindo";
+            dino.morto = false;
+            dino.noChao = true;
+            dino.vy = 0;
+            dino.abaixado = false;
+            dino.w = 92; dino.h = 76; dino.y = chaoY - dino.h;
+            teclaBaixoAtiva = false; botaoBaixoAtivo = false;
+            controleBaixoAtivo = false; pressionadoBaixo = false;
+            atualizarPainel();
+            ultimoTempo = 0;
+            return;
+        }
+
+        vidas = 0;
+        atualizarPainel();
         estado = "morrendo";
         dino.morto = true;
         morteAnim = { tipo, tempo: 0, duracao: tipo === "ave" ? 1.45 : 1.05, x: dino.x, y: dino.y,
@@ -250,6 +309,136 @@
         ganho.gain.setValueAtTime(.65, audio.currentTime); ganho.gain.exponentialRampToValueAtTime(.001, audio.currentTime+dur);
         fonte.buffer=buffer; fonte.connect(filtro); filtro.connect(ganho); ganho.connect(ganhoGeral); fonte.start();
     }
+    function atualizarReacao(dt) {
+        if (!reacaoAnim) return;
+        const r = reacaoAnim;
+        r.tempo += dt;
+        const t = Math.min(1, r.tempo / r.duracao);
+
+        if (r.tipo === "latao") {
+            // O galão recebe o tapa e sai voando para longe.
+            r.obstaculo.x = r.inicioX + 300 * t;
+            r.obstaculo.y = r.inicioY - Math.sin(t * Math.PI) * 155 - 80 * t;
+            r.rotacao = t * 7;
+        } else if (r.tipo === "ave") {
+            // O passarinho é puxado até a boca do Dino e desaparece.
+            r.obstaculo.x = r.inicioX - 52 * t;
+            r.obstaculo.y = r.inicioY + 34 * t;
+            r.escala = Math.max(0, 1 - t * 1.15);
+        } else if (r.tipo === "cacto") {
+            // O cacto amassa contra o chão.
+            r.escala = Math.max(.06, 1 - t * .94);
+        } else if (r.tipo === "rocha") {
+            r.particulas.forEach(p => {
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vy += 480 * dt;
+                p.vida -= dt;
+            });
+        }
+
+        if (r.tempo >= r.duracao) {
+            reacaoAnim = null;
+            invulnerabilidade = 2.6;
+            dino.y = chaoY - 76; dino.vy = 0;
+            dino.w = 92; dino.h = 76; dino.noChao = true;
+            dino.abaixado = false;
+            objetos = objetos.filter(o => o.x > dino.x + 230);
+            spawnEm = Math.max(spawnEm, 1.05);
+            estado = "jogando";
+            ultimoTempo = 0;
+        }
+    }
+
+    function desenharReacao() {
+        if (!reacaoAnim) return;
+        const r = reacaoAnim;
+        const t = Math.min(1, r.tempo / r.duracao);
+        const o = r.obstaculo;
+
+        if (r.tipo === "rocha") {
+            // A pedra se parte em vários fragmentos.
+            r.particulas.forEach(p => {
+                if (p.vida <= 0) return;
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, Math.min(1, p.vida * 1.8));
+                ctx.fillStyle = "#778391";
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y - p.r);
+                ctx.lineTo(p.x + p.r, p.y);
+                ctx.lineTo(p.x, p.y + p.r);
+                ctx.lineTo(p.x - p.r, p.y);
+                ctx.closePath(); ctx.fill();
+                ctx.restore();
+            });
+            ctx.save(); ctx.globalAlpha = Math.max(0, 1 - t);
+            ctx.fillStyle = "#dce6ed"; ctx.font = "bold 25px Arial";
+            ctx.fillText("CRASH!", dino.x + 28, dino.y - 10 - t * 24);
+            ctx.restore();
+        } else if (r.tipo === "latao") {
+            // Galão girando para longe; traço mostra o tapa do Dino.
+            ctx.save();
+            ctx.strokeStyle = "rgba(255,230,150,.9)"; ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(dino.x + 91, dino.y + 39, 25 + t * 16, -.9, .65);
+            ctx.stroke();
+            ctx.translate(o.x + o.w / 2, o.y + o.h / 2);
+            ctx.rotate(r.rotacao);
+            ctx.translate(-o.w / 2, -o.h / 2);
+            desenharLatao({ ...o, x: 0, y: 0 });
+            ctx.restore();
+            ctx.save(); ctx.fillStyle = "#fff1a8"; ctx.font = "bold 22px Arial";
+            ctx.fillText("POW!", dino.x + 75, dino.y - 5 - t * 18); ctx.restore();
+        } else if (r.tipo === "ave") {
+            // Bico aberto durante a mordida e passarinho entrando na boca.
+            ctx.save();
+            ctx.fillStyle = "#273d2e";
+            ctx.beginPath();
+            ctx.moveTo(dino.x + 88, dino.y + 25);
+            ctx.lineTo(dino.x + 112, dino.y + 31 + Math.sin(t * Math.PI) * 13);
+            ctx.lineTo(dino.x + 91, dino.y + 39);
+            ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = "#fff4d8"; ctx.lineWidth = 2;
+            for (let i = 0; i < 3; i++) {
+                ctx.beginPath();
+                ctx.moveTo(dino.x + 94 + i * 5, dino.y + 31);
+                ctx.lineTo(dino.x + 96 + i * 5, dino.y + 36);
+                ctx.stroke();
+            }
+            ctx.restore();
+            if (r.escala > .03) {
+                ctx.save();
+                ctx.translate(o.x + o.w / 2, o.y + o.h / 2);
+                ctx.scale(r.escala, r.escala);
+                desenharAve({ ...o, x: -o.w / 2, y: -o.h / 2, anim: (o.anim || 0) + r.tempo * 18 });
+                ctx.restore();
+            }
+            if (t > .45) {
+                ctx.save(); ctx.fillStyle = "#fff4d8"; ctx.font = "bold 18px Arial";
+                ctx.fillText("NHAC!", dino.x + 80, dino.y - 8); ctx.restore();
+            }
+        } else if (r.tipo === "cacto") {
+            // O cacto fica achatado no chão.
+            ctx.save();
+            ctx.globalAlpha = Math.max(.15, 1 - t * .25);
+            ctx.translate(o.x, chaoY - 7);
+            ctx.scale(1 + t * .18, r.escala);
+            ctx.fillStyle = "#287b45";
+            ctx.strokeStyle = "#174f32"; ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(8, -o.h); ctx.lineTo(o.w - 8, -o.h);
+            ctx.quadraticCurveTo(o.w, -o.h, o.w, -o.h + 8);
+            ctx.lineTo(o.w, 0); ctx.lineTo(0, 0); ctx.lineTo(0, -o.h + 8);
+            ctx.quadraticCurveTo(0, -o.h, 8, -o.h);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#7fc56a";
+            ctx.fillRect(4, -7, Math.max(4, o.w - 8), 5);
+            ctx.restore();
+            ctx.save(); ctx.fillStyle = "#eaffd8"; ctx.font = "bold 19px Arial";
+            ctx.fillText("SPLAT!", dino.x + 42, dino.y - 8 - t * 12); ctx.restore();
+        }
+    }
+
     function atualizarMorte(dt) {
         if (!morteAnim) return;
         morteAnim.tempo += dt;
@@ -404,7 +593,7 @@
     function criarObstaculo() {
         const chance = Math.random();
         if (pontos > 180 && chance < .24) {
-            const y = 220 + Math.random() * 48;
+            const y = 235 + Math.random() * 7; // altura ajustada: permite passar por baixo ao abaixar
             const coresAve = [
                 { corpo: "#e74c3c", asa: "#ff9b83", bico: "#ffd166" }, // vermelho
                 { corpo: "#2878d0", asa: "#75c8ff", bico: "#ffbd59" }, // azul
@@ -435,6 +624,17 @@
         tempoJogo += dt;
         distancia += velocidade * dt;
         pontos = Math.floor(distancia / 12);
+
+        // Concede uma vida a cada 10.000 pontos alcançados nesta partida.
+        while (pontos >= proximaVidaExtra) {
+            vidas++;
+            proximaVidaExtra += 10000;
+            atualizarPainel();
+            som(880, .16, "triangle", .10);
+            setTimeout(() => som(1175, .18, "triangle", .08), 130);
+        }
+        if (invulnerabilidade > 0) invulnerabilidade = Math.max(0, invulnerabilidade - dt);
+
         velocidade = Math.min(760, 360 + pontos * 1.15);
         if (pontos >= proximoAmbiente) {
             ambiente = (ambiente + 1) % ambientes.length;
@@ -489,7 +689,7 @@
                 o.passou = true; obstaculosPassados++; stats.obstaculos++;
             }
             if (o.x + o.w < -20) objetos.splice(i, 1);
-            if (colisao(dino, o)) { terminarJogo(o.tipo, o); break; }
+            if (invulnerabilidade <= 0 && colisao(dino, o)) { terminarJogo(o.tipo, o); break; }
         }
         nuvens.forEach(n => { n.x -= n.vel * dt; if (n.x < -150) n.x = W + 100; });
         arvores.forEach(t => { t.x -= velocidade * dt * t.parallax; if (t.x < -100) t.x = W + 80 + Math.random() * 260; });
@@ -781,6 +981,7 @@
     // T-Rex em perfil lateral, com passada alternada inspirada na referência.
     function desenharDino() {
         ctx.save();
+        if (invulnerabilidade > 0 && Math.floor(invulnerabilidade * 10) % 2 === 0) ctx.globalAlpha = .32;
         const agachado = dino.abaixado && dino.noChao;
         const correndo = dino.noChao && !agachado && estado === "jogando";
         const fase = dino.anim;
@@ -979,20 +1180,22 @@
         }
     }
     function desenhar() {
-        desenharCeu(); desenharChao(); desenharObjetos(); desenharPoeira(); desenharDino(); if (morteAnim && morteAnim.tipo === "ave" && morteAnim.ave) desenharAve(morteAnim.ave); desenharMorte();
+        desenharCeu(); desenharChao(); desenharObjetos(); desenharPoeira(); desenharDino(); if (morteAnim && morteAnim.tipo === "ave" && morteAnim.ave) desenharAve(morteAnim.ave); desenharMorte(); desenharReacao();
         desenharClima();
         if (estado === "jogando" || estado === "morrendo") desenharHudCanvas();
     }
     function loop(tempo) {
-        if (estado !== "jogando" && estado !== "morrendo" && estado !== "recorde") return;
+        if (estado !== "jogando" && estado !== "morrendo" && estado !== "reagindo" && estado !== "recorde") return;
         if (estado === "jogando") lerControle();
         if (!ultimoTempo) ultimoTempo = tempo;
         const dt = Math.min((tempo - ultimoTempo) / 1000, .032);
         ultimoTempo = tempo;
-        if (estado === "jogando") atualizar(dt); else if (estado === "morrendo") atualizarMorte(dt);
+        if (estado === "jogando") atualizar(dt);
+        else if (estado === "morrendo") atualizarMorte(dt);
+        else if (estado === "reagindo") atualizarReacao(dt);
         desenhar();
         if (faixaRecorde) desenharFaixaRecorde(dt);
-        if (estado === "jogando" || estado === "morrendo" || estado === "recorde" || faixaRecorde) raf = requestAnimationFrame(loop);
+        if (estado === "jogando" || estado === "morrendo" || estado === "reagindo" || estado === "recorde" || faixaRecorde) raf = requestAnimationFrame(loop);
         else desenhar();
     }
 
