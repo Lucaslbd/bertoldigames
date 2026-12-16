@@ -96,7 +96,7 @@ main {
 @media (max-width: 650px) {
     /* No celular, aumenta a altura do cenário para o jogo não ficar espremido.
        Os painéis de estatísticas e controles descem naturalmente abaixo dele. */
-    .area-jogo { aspect-ratio: 16 / 10; }
+    .area-jogo { aspect-ratio: 4 / 5; }
 
     .topo { padding: 0 14px; height: 58px; min-height: 58px; }
     .topo h1 { font-size: 17px; letter-spacing: 2px; }
@@ -116,8 +116,8 @@ main {
     .barra-inferior { font-size: 8px; letter-spacing: 0; }
     #btnSom, #btnAbaixar { font-size: 9px; padding: 8px; white-space: nowrap; }
     .cartao-mensagem { padding: 12px 12px; }
-    .lista-cores { grid-template-columns: repeat(5, minmax(0, 1fr)); max-height: none; overflow: visible; gap: 4px; }
-    .cor-opcao { padding: 5px 1px; gap: 2px; font-size: 8px; }
+    .lista-cores { grid-template-columns: repeat(5, minmax(0, 1fr)); max-height: none; overflow: visible; gap: 3px; }
+    .cor-opcao { padding: 4px 1px; gap: 2px; font-size: 6px; }
 }
 @media (max-width: 360px) {
     .topo h1 { font-size: 14px; }
