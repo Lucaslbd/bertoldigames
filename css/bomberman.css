@@ -1,0 +1,394 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html,
+body {
+    width: 100%;
+    height: 100%;
+    background: #10131b;
+    color: #fff;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.topbar {
+    height: 62px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 22px;
+    background: #181d29;
+    border-bottom: 1px solid #26354c;
+}
+
+.back {
+    color: #9db1ca;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.brand {
+    font-weight: 900;
+    letter-spacing: 2px;
+    font-size: 19px;
+}
+
+.brand span {
+    color: #00aaff;
+}
+
+.top-label {
+    color: #00aaff;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
+
+.layout {
+    width: min(1250px, 100%);
+    height: calc(100dvh - 78px);
+    min-height: 0;
+    margin: 8px auto;
+    padding: 0 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 220px;
+    gap: 16px;
+}
+
+.game-shell,
+.side-panel {
+    min-height: 0;
+    background: #181d29;
+    border: 1px solid #26354c;
+    border-radius: 10px;
+    padding: 12px;
+}
+
+.game-shell {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 0;
+}
+
+.viewport-wrap {
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: #05080e;
+    border: 2px solid #26354c;
+    border-radius: 5px;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 24 / 13;
+    image-rendering: pixelated;
+    background: #101923;
+}
+
+.overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(3, 7, 14, .78);
+}
+
+.overlay.hidden {
+    display: none;
+}
+
+.panel {
+    text-align: center;
+    padding: 22px;
+    max-width: 440px;
+}
+
+.panel h1 {
+    color: #00aaff;
+    font-size: clamp(24px, 5vw, 42px);
+    letter-spacing: 3px;
+    margin-bottom: 12px;
+    text-shadow: 3px 3px #003c62;
+}
+
+.panel p {
+    color: #d3dceb;
+    line-height: 1.5;
+    margin-bottom: 18px;
+}
+
+.panel button {
+    border: 0;
+    border-radius: 5px;
+    padding: 12px 34px;
+    color: #fff;
+    background: #008cff;
+    font-weight: bold;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.panel small {
+    display: block;
+    color: #9aabc0;
+    margin-top: 12px;
+    font-size: 11px;
+}
+
+/* MENSAGEM ABAIXO DO TABULEIRO */
+.status {
+    display: none;
+}
+
+/* INDICADORES NA LATERAL DIREITA */
+.hud {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 2px 0 12px;
+}
+
+.hud div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    padding: 9px 10px;
+    background: #101a29;
+    border: 1px solid #26354c;
+    border-radius: 6px;
+}
+
+.hud small {
+    color: #8295ae;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+.hud strong {
+    color: #00aaff;
+    font-size: 20px;
+}
+
+.side-panel h2 {
+    color: #00aaff;
+    font-size: 13px;
+    letter-spacing: 1px;
+    margin: 8px 0 12px;
+}
+
+.side-panel h2:not(:first-child) {
+    margin-top: 24px;
+}
+
+.side-panel p {
+    color: #b8c5d7;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.powers {
+    min-height: 45px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.power-chip {
+    padding: 6px 8px;
+    background: #102d43;
+    border: 1px solid #17618a;
+    border-radius: 4px;
+    color: #8edaff;
+    font-size: 11px;
+}
+
+.empty {
+    color: #71839b;
+    font-size: 11px;
+}
+
+.mobile-controls {
+    display: none;
+}
+
+/* CELULAR E TELAS MENORES */
+@media (max-width: 800px) {
+
+    html,
+    body {
+        height: auto;
+        min-height: 100%;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    /*
+       No celular, os elementos internos de .layout passam a participar
+       diretamente da ordem vertical do body:
+       tabuleiro -> controles -> placares.
+    */
+    body {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .layout {
+        display: contents;
+        width: 100%;
+        height: auto;
+        margin: 0;
+        padding: 0;
+    }
+
+    .game-shell {
+        order: 1;
+        width: calc(100% - 16px);
+        margin: 8px auto 0;
+        padding: 7px;
+    }
+
+    .mobile-controls {
+        order: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 10px 18px;
+        max-width: 500px;
+        width: 100%;
+        margin: 0 auto;
+    }
+
+    /* Bomba à esquerda e setas direcionais à direita. */
+    .bomb-button {
+        order: 1;
+        height: 62px;
+        min-width: 92px;
+        background: #a52d24 !important;
+    }
+
+    .dpad {
+        order: 2;
+        display: grid;
+        grid-template-columns: repeat(3, 46px);
+        grid-template-rows: repeat(2, 42px);
+        gap: 4px;
+    }
+
+    .dpad button {
+        grid-column: 2;
+    }
+
+    .dpad button:nth-child(2) {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .dpad button:nth-child(3) {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+    .dpad button:nth-child(4) {
+        grid-column: 3;
+        grid-row: 2;
+    }
+
+    .mobile-controls button {
+        border: 1px solid #31506e;
+        background: #202d40;
+        color: #fff;
+        border-radius: 8px;
+        font-weight: bold;
+        touch-action: none;
+    }
+
+    .side-panel {
+        order: 3;
+        width: calc(100% - 16px);
+        margin: 0 auto 8px;
+        padding: 8px;
+    }
+
+    .side-panel h2:not(:first-child),
+    .side-panel p {
+        display: none;
+    }
+
+    .side-panel h2 {
+        margin: 2px 0 7px;
+    }
+
+    .hud {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 5px;
+        padding-bottom: 8px;
+    }
+
+    .hud div {
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        padding: 6px 3px;
+    }
+
+    .hud strong {
+        font-size: 17px;
+    }
+}
+
+@media (max-width: 420px) {
+
+    .topbar {
+        height: 48px;
+        padding: 0 10px;
+    }
+
+    .brand {
+        font-size: 15px;
+    }
+
+    .top-label {
+        font-size: 10px;
+    }
+
+    .back {
+        font-size: 10px;
+    }
+
+    .hud small {
+        font-size: 9px;
+    }
+
+    .hud strong {
+        font-size: 15px;
+    }
+
+    .mobile-controls {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+
+    .dpad {
+        grid-template-columns: repeat(3, 46px);
+    }
+}

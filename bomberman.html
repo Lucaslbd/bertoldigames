@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Bomberman | BertoldiGames</title>
+  <link rel="stylesheet" href="css/bomberman.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="back" href="index.html" aria-label="Voltar ao BertoldiGames">GAMEZONE</a>
+    <div class="brand">BERTOLDI<span>GAMES</span></div>
+    <div class="top-label">BOMBERMAN</div>
+  </header>
+
+  <main class="layout">
+    <section class="game-shell">
+      <div class="viewport-wrap">
+        <canvas id="game" width="960" height="520" aria-label="Jogo Bomberman"></canvas>
+        <div class="overlay" id="overlay">
+          <div class="panel">
+            <h1>BOMBERMAN</h1>
+            <p>Explore o labirinto, encontre o poder e elimine todos os inimigos.</p>
+            <button id="startBtn">JOGAR</button>
+            <small>ENTER ou ESPAÇO para começar</small>
+          </div>
+        </div>
+      </div>
+      <div class="status" id="status">Encontre o poder escondido e descubra a saída.</div>
+    </section>
+
+    <aside class="side-panel">
+      <div class="hud">
+        <div><small>FASE</small><strong id="level">1</strong></div>
+        <div><small>INIMIGOS</small><strong id="enemies">0</strong></div>
+        <div><small>RECORDE</small><strong id="record">0</strong></div>
+        <div><small>PONTOS</small><strong id="score">0</strong></div>
+      </div>
+
+      <h2>PODERES</h2>
+      <div id="powers" class="powers"><span class="empty">Nenhum poder coletado</span></div>
+      <h2>CONTROLES</h2>
+      <p>⌨️ Setas ou WASD: movimentar</p>
+      <p>💣 Espaço: colocar bomba</p>
+      <p>⏎ Enter: iniciar / reiniciar</p>
+      <p>⎋ ESC: voltar ao portal</p>
+    </aside>
+  </main>
+
+  <div class="mobile-controls" aria-label="Controles na tela">
+    <div class="dpad">
+      <button data-key="ArrowUp">▲</button>
+      <button data-key="ArrowLeft">◀</button>
+      <button data-key="ArrowDown">▼</button>
+      <button data-key="ArrowRight">▶</button>
+    </div>
+    <button class="bomb-button" data-key="Space">BOMBA</button>
+  </div>
+
+  <script src="javascript/bomberman.js"></script>
+</body>
+</html>
