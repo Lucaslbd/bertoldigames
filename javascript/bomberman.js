@@ -13,10 +13,10 @@ const enemiesEl = document.getElementById('enemies');
 const recordEl = document.getElementById('record');
 const powersEl = document.getElementById('powers');
 
-let map = [], player, enemies = [], bombs = [], flames = [], powerItem = null, exitItem = null;
-let level = 1, score = 0, record = Number(localStorage.getItem('bgBomberRecord') || 0);
+let map = [], player, enemies = [], bombs = [], flames = [], powerItem = null, exitItem = null, lifeItem = null;
+let level = 1, score = 0, lives = 3, record = Number(localStorage.getItem('bgBomberRecord') || 0);
 let running = false, gameOver = false, lastTime = 0, cameraX = 0, cameraY = 0;
-let keys = {}, powerName = '', powerTimer = 0, invincibleUntil = 0;
+let keys = {}, activePowerCounts = {}, powerTimer = 0, invincibleUntil = 0;
 const PLAYER_STEP_SPEED = 150; // pixels por segundo
 const ENEMY_STEP_SPEED = 75;  // pixels por segundo
 let audioContext = null;
@@ -26,7 +26,7 @@ let musicNextTime = 0;
 let musicStep = 0;
 let lastFootstepAt = 0;
 let deathEffects = [];
-let playerDying = false, playerDeathAt = 0, deathCarry = null;
+let playerDying = false, playerDeathAt = 0, deathCarry = null, playerDeathNoExtraLife = false;
 let allEnemiesChimePlayed = false;
 let phaseTransitionAt = 0;
 let phaseTransitionLevel = 1;
@@ -50,7 +50,7 @@ function playFootstepSound() {
   osc.frequency.setValueAtTime(105, now);
   osc.frequency.exponentialRampToValueAtTime(62, now + 0.075);
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.055, now + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.082, now + 0.008);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
   osc.connect(gain);
   gain.connect(audioContext.destination);
@@ -70,7 +70,7 @@ function playBombPlaceSound() {
   osc.frequency.setValueAtTime(190, now);
   osc.frequency.exponentialRampToValueAtTime(85, now + 0.11);
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.22, now + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.30, now + 0.008);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
   osc.connect(gain);
   gain.connect(audioContext.destination);
@@ -92,7 +92,7 @@ function playPowerPickupSound() {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(frequency, start);
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(0.17, start + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.25, start + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
     osc.connect(gain);
     gain.connect(audioContext.destination);
@@ -111,7 +111,7 @@ function playEnemyDeathSound() {
   osc.frequency.setValueAtTime(620, now);
   osc.frequency.exponentialRampToValueAtTime(180, now + 0.18);
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.16, now + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.24, now + 0.012);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
   osc.connect(gain);
   gain.connect(audioContext.destination);
@@ -133,7 +133,7 @@ function playAllEnemiesDefeatedSound() {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(frequency, start);
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(0.16, start + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.24, start + 0.018);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
     osc.connect(gain);
     gain.connect(audioContext.destination);
@@ -152,7 +152,7 @@ function playPlayerDeathSound() {
   osc.frequency.setValueAtTime(260, now);
   osc.frequency.exponentialRampToValueAtTime(55, now + 0.55);
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.22, now + 0.025);
+  gain.gain.exponentialRampToValueAtTime(0.30, now + 0.025);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.58);
   osc.connect(gain);
   gain.connect(audioContext.destination);
@@ -164,6 +164,11 @@ function beginPlayerDeath(carrier = null) {
   if (playerDying || !player || !player.alive) return;
   playerDying = true;
   player.alive = false;
+  // As vidas são reservas extras: a partida começa com a vida atual do personagem,
+  // e só consome uma reserva quando ela existe.
+  playerDeathNoExtraLife = lives <= 0;
+  if (!playerDeathNoExtraLife) lives--;
+  updateHud();
   playerDeathAt = performance.now();
   deathCarry = null;
 
@@ -216,7 +221,7 @@ function playExplosionSound() {
   filter.frequency.exponentialRampToValueAtTime(180, now + 0.28);
   const noiseGain = audioContext.createGain();
   noiseGain.gain.setValueAtTime(0.0001, now);
-  noiseGain.gain.exponentialRampToValueAtTime(0.32, now + 0.015);
+  noiseGain.gain.exponentialRampToValueAtTime(0.45, now + 0.015);
   noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
   noise.connect(filter);
   filter.connect(noiseGain);
@@ -231,7 +236,7 @@ function playExplosionSound() {
   boom.frequency.setValueAtTime(105, now);
   boom.frequency.exponentialRampToValueAtTime(38, now + 0.24);
   boomGain.gain.setValueAtTime(0.0001, now);
-  boomGain.gain.exponentialRampToValueAtTime(0.42, now + 0.012);
+  boomGain.gain.exponentialRampToValueAtTime(0.55, now + 0.012);
   boomGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
   boom.connect(boomGain);
   boomGain.connect(audioContext.destination);
@@ -300,7 +305,7 @@ function startBackgroundMusic() {
     musicGain = audioContext.createGain();
     musicGain.gain.setValueAtTime(0.0001, audioContext.currentTime);
     // Volume moderado: audível sem competir com os efeitos do jogo.
-    musicGain.gain.linearRampToValueAtTime(0.108, audioContext.currentTime + 1.2);
+    musicGain.gain.linearRampToValueAtTime(0.16, audioContext.currentTime + 1.2);
     musicGain.connect(audioContext.destination);
     musicNextTime = audioContext.currentTime + 0.08;
     musicStep = 0;
@@ -336,16 +341,21 @@ const cell = (x,y) => inside(x,y) ? map[y][x] : 1;
 
 function updateHud() {
   levelEl.textContent = level; scoreEl.textContent = score; enemiesEl.textContent = enemies.length;
-  recordEl.textContent = record;
-  powersEl.innerHTML = powerName ? `<span class="power-chip">${powerName}</span>` : '<span class="empty">Nenhum poder coletado</span>';
-  const enterControl = [...document.querySelectorAll('.side-panel p')].find(p => p.textContent.includes('Enter:'));
-  if (enterControl) {
-    enterControl.textContent = remote
-      ? '⏎ Enter: DETONAR bombas remotas'
-      : '⏎ Enter: iniciar / reiniciar';
-    enterControl.style.color = remote ? '#ffbd65' : '';
-    enterControl.style.fontWeight = remote ? 'bold' : '';
+  let livesEl = document.getElementById('bomberLives');
+  if (!livesEl) {
+    livesEl = document.createElement('span');
+    livesEl.id = 'bomberLives';
+    livesEl.style.cssText = 'display:inline-block;margin:0 10px;color:#ff626e;font-weight:900;font-size:16px;';
+    const hudAnchor = levelEl.parentElement || canvas.parentElement;
+    hudAnchor.appendChild(livesEl);
   }
+  livesEl.textContent = `♥ ${lives}`;
+  livesEl.title = 'Vidas restantes';
+  recordEl.textContent = record;
+  const collected = Object.entries(activePowerCounts).filter(([, count]) => count > 0);
+  powersEl.innerHTML = collected.length
+    ? collected.map(([name, count]) => `<span class="power-chip">${name}${count > 1 ? ` x${count}` : ''}</span>`).join('')
+    : '<span class="empty">Nenhum poder coletado</span>';
 }
 function makeMap() {
   map = Array.from({length:ROWS},(_,y)=>Array.from({length:COLS},(_,x)=>{
@@ -378,28 +388,35 @@ function startLevel() {
   let hidden=[];
   for(let y=1;y<ROWS-1;y++) for(let x=1;x<COLS-1;x++) if(map[y][x]===2 && !(x<=3&&y<=3)) hidden.push({x,y});
   if(hidden.length<2) { map[5][5]=2; map[7][7]=2; hidden=[{x:5,y:5},{x:7,y:7}]; }
-  const p=hidden.splice(rand(hidden.length),1)[0], e=hidden[rand(hidden.length)];
+  const p=hidden.splice(rand(hidden.length),1)[0], e=hidden.splice(rand(hidden.length),1)[0];
   powerItem={x:p.x,y:p.y,type:powerNames[(level-1)%powerNames.length],hidden:true};
   exitItem={x:e.x,y:e.y,hidden:true,active:false};
+  // Uma vida extra fica escondida em um terceiro bloco destrutível da fase.
+  const lifePos = hidden.length ? hidden[rand(hidden.length)] : null;
+  lifeItem = lifePos ? {x:lifePos.x,y:lifePos.y,hidden:true} : null;
   // Quantidade crescente; somente tipos já liberados podem aparecer.
-  const count=Math.min(3+Math.floor(level*.8),18);
+  const count=Math.min(2+level,18); // Fase 1: 3 inimigos; aumenta 1 por fase.
   for(let i=0;i<count;i++){
-    const pos=randomFloor(used);
+    let pos, attempts=0;
+    do {
+      pos=randomFloor(used);
+      attempts++;
+      if(Math.abs(pos.x-1)+Math.abs(pos.y-1)<=3) used.push(pos);
+    } while(Math.abs(pos.x-1)+Math.abs(pos.y-1)<=3 && attempts<100);
+    if(Math.abs(pos.x-1)+Math.abs(pos.y-1)<=3) continue;
     used.push(pos);
     const type=rand(Math.min(level,8));
     enemies.push({x:pos.x,y:pos.y,px:pos.x*TILE,py:pos.y*TILE,targetX:pos.x,targetY:pos.y,moving:false,type,dir:dirs[rand(4)],cool:0,alive:true});
   }
-  // Não iniciar inimigos ao lado do jogador.
-  enemies=enemies.filter(e=>Math.abs(e.x-1)+Math.abs(e.y-1)>3);
   cameraX=0; cameraY=0; updateHud();
   statusEl.textContent=`Fase ${level}: derrote todos os inimigos e encontre a saída.`;
 }
 function startGame(){
   stopBackgroundMusic();
-  level=1; score=0; resetPowers(); startLevel(); running=true; gameOver=false;
+  level=1; score=0; lives=0; playerDeathNoExtraLife=false; resetPowers(); startLevel(); running=true; gameOver=false;
   overlay.classList.add('hidden'); updateHud(); startBackgroundMusic();
 }
-function resetPowers(){ powerName=''; powerTimer=0; bombCapacity=1; fireRange=1; speed=1; remote=false; wallPass=false; bombPass=false; flamePass=false; kick=false; }
+function resetPowers(){ activePowerCounts={}; powerTimer=0; invincibleUntil=0; bombCapacity=1; fireRange=1; speed=1; remote=false; wallPass=false; bombPass=false; flamePass=false; kick=false; }
 function blocked(x,y,ignoreBomb=false,actor='player'){
   if(cell(x,y)===1) return true;
   // O poder Wall Pass pertence somente ao jogador.
@@ -410,50 +427,147 @@ function blocked(x,y,ignoreBomb=false,actor='player'){
   return false;
 }
 function movePlayer(dx,dy){
-  if(!running||!player.alive||player.moving) return;
-  // Atualiza para onde o Bomberman está olhando, mesmo se houver uma parede.
+  if(!running || !player || !player.alive) return;
   if(dx > 0) player.dir = 'right';
   else if(dx < 0) player.dir = 'left';
   else if(dy > 0) player.dir = 'down';
   else if(dy < 0) player.dir = 'up';
-
-  const nx=player.x+dx, ny=player.y+dy;
-  if(!blocked(nx,ny)){
-    player.targetX=nx;
-    player.targetY=ny;
-    player.moving=true;
-  }
 }
-function updatePlayerMotion(dt){
-  if(!player || !player.moving) return;
 
-  // Emite passos espaçados enquanto o personagem realmente se desloca.
+// Verifica a área ocupada pelo corpo do Bomberman, não apenas o centro.
+// Isso impede que o sprite entre visualmente nos blocos antes de colidir.
+function playerPositionBlocked(px, py){
+  const halfWidth = 14;
+  const halfHeight = 14;
+  const centerX = px + TILE / 2;
+  const centerY = py + TILE / 2;
+  const minX = Math.floor((centerX - halfWidth) / TILE);
+  const maxX = Math.floor((centerX + halfWidth - 0.001) / TILE);
+  const minY = Math.floor((centerY - halfHeight) / TILE);
+  const maxY = Math.floor((centerY + halfHeight - 0.001) / TILE);
+  // Área que o personagem ocupa antes deste passo. Se uma bomba acabou de
+  // ser colocada sob seus pés, ela não deve bloqueá-lo enquanto ele sai dela.
+  const currentCenterX = player.px + TILE / 2;
+  const currentCenterY = player.py + TILE / 2;
+  const currentMinX = Math.floor((currentCenterX - halfWidth) / TILE);
+  const currentMaxX = Math.floor((currentCenterX + halfWidth - 0.001) / TILE);
+  const currentMinY = Math.floor((currentCenterY - halfHeight) / TILE);
+  const currentMaxY = Math.floor((currentCenterY + halfHeight - 0.001) / TILE);
+
+  for(let ty = minY; ty <= maxY; ty++){
+    for(let tx = minX; tx <= maxX; tx++){
+      // Paredes e blocos continuam sólidos normalmente.
+      if(blocked(tx, ty, true)) return true;
+
+      if(!bombPass && bombs.some(b => !b.exploded && b.x === tx && b.y === ty)){
+        // Permite continuar saindo de uma bomba que já estava sob o jogador,
+        // mas impede entrar novamente nela depois de deixar sua área.
+        const alreadyOverlapping = tx >= currentMinX && tx <= currentMaxX &&
+                                   ty >= currentMinY && ty <= currentMaxY;
+        if(!alreadyOverlapping) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function updatePlayerMotion(dt){
+  if(!player || !player.alive) return;
+
+  // Movimento contínuo com assistência de alinhamento: ao tentar virar,
+  // o personagem procura o centro do corredor mais próximo e se encaixa nele.
+  let dx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0);
+  let dy = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
+  if (dx && dy) dy = 0;
+  if (!dx && !dy) { player.moving = false; return; }
+
+  movePlayer(dx, dy);
+  const step = PLAYER_STEP_SPEED * speed * (dt / 1000);
+  const oldTileX = playerTileX();
+  const oldTileY = playerTileY();
+  const alignStep = Math.max(step, 210 * speed * (dt / 1000));
+  const ALIGN_TOLERANCE = 2;
+  let nextPx = player.px;
+  let nextPy = player.py;
+  let alignedForTurn = true;
+
+  if (dx !== 0) {
+    // Movimento horizontal: alinhar o eixo Y ao centro de uma linha livre.
+    const baseRow = Math.round(player.py / TILE);
+    const candidates = [baseRow, baseRow - 1, baseRow + 1]
+      .filter(row => row > 0 && row < ROWS - 1)
+      .sort((a, b) => Math.abs(a * TILE - player.py) - Math.abs(b * TILE - player.py));
+    let targetY = null;
+    for (const row of candidates) {
+      const candidateY = row * TILE;
+      if (Math.abs(candidateY - player.py) > TILE / 2) continue;
+      if (!playerPositionBlocked(player.px, candidateY) &&
+          !playerPositionBlocked(player.px + dx * Math.max(step, 1), candidateY)) {
+        targetY = candidateY;
+        break;
+      }
+    }
+    if (targetY !== null) {
+      const diff = targetY - player.py;
+      if (Math.abs(diff) > ALIGN_TOLERANCE) {
+        nextPy = player.py + Math.sign(diff) * Math.min(Math.abs(diff), alignStep);
+        alignedForTurn = false;
+      } else {
+        nextPy = targetY;
+      }
+    }
+    // Só avança na direção solicitada depois de estar centralizado no corredor.
+    if (alignedForTurn) nextPx += dx * step;
+  } else {
+    // Movimento vertical: alinhar o eixo X ao centro de uma coluna livre.
+    const baseCol = Math.round(player.px / TILE);
+    const candidates = [baseCol, baseCol - 1, baseCol + 1]
+      .filter(col => col > 0 && col < COLS - 1)
+      .sort((a, b) => Math.abs(a * TILE - player.px) - Math.abs(b * TILE - player.px));
+    let targetX = null;
+    for (const col of candidates) {
+      const candidateX = col * TILE;
+      if (Math.abs(candidateX - player.px) > TILE / 2) continue;
+      if (!playerPositionBlocked(candidateX, player.py) &&
+          !playerPositionBlocked(candidateX, player.py + dy * Math.max(step, 1))) {
+        targetX = candidateX;
+        break;
+      }
+    }
+    if (targetX !== null) {
+      const diff = targetX - player.px;
+      if (Math.abs(diff) > ALIGN_TOLERANCE) {
+        nextPx = player.px + Math.sign(diff) * Math.min(Math.abs(diff), alignStep);
+        alignedForTurn = false;
+      } else {
+        nextPx = targetX;
+      }
+    }
+    if (alignedForTurn) nextPy += dy * step;
+  }
+
+  // A colisão continua considerando todo o corpo do personagem.
+  if (playerPositionBlocked(nextPx, nextPy)) {
+    player.moving = false;
+    return;
+  }
+
+  player.px = nextPx;
+  player.py = nextPy;
+  player.x = playerTileX();
+  player.y = playerTileY();
+  player.moving = true;
+
   const now = performance.now();
   const footstepInterval = 260 / Math.max(0.8, speed);
-  if (now - lastFootstepAt >= footstepInterval) {
+  if (now - lastFootstepAt >= footstepInterval && (dx !== 0 || dy !== 0)) {
     playFootstepSound();
     lastFootstepAt = now;
   }
-  const targetPx=player.targetX*TILE;
-  const targetPy=player.targetY*TILE;
-  const dx=targetPx-player.px;
-  const dy=targetPy-player.py;
-  const distance=Math.hypot(dx,dy);
-  const step=PLAYER_STEP_SPEED*speed*(dt/1000);
-  if(distance<=step){
-    player.px=targetPx;
-    player.py=targetPy;
-    player.x=player.targetX;
-    player.y=player.targetY;
-    player.moving=false;
-    collect();
-  }else{
-    player.px+=(dx/distance)*step;
-    player.py+=(dy/distance)*step;
-  }
+  if (player.x !== oldTileX || player.y !== oldTileY) collect();
 }
-function playerTileX(){ return Math.round(player.px/TILE); }
-function playerTileY(){ return Math.round(player.py/TILE); }
+function playerTileX(){ return Math.floor((player.px + TILE / 2) / TILE); }
+function playerTileY(){ return Math.floor((player.py + TILE / 2) / TILE); }
 function placeBomb(){
   if(!running||!player.alive) return;
   unlockAudio();
@@ -462,18 +576,42 @@ function placeBomb(){
   bombs.push({x:bx,y:by,range:fireRange,at:performance.now()+2400,remote});
   playBombPlaceSound();
 }
-function detonateRemoteBombs(){
+function detonatePlacedBombs(){
   if (!running || !remote) return;
-  const pending = bombs.filter(b => !b.exploded && b.remote);
+  const pending = bombs.filter(b => !b.exploded);
   if (!pending.length) return;
   pending.forEach(b => {
     if (bombs.includes(b) && !b.exploded) explode(b);
   });
 }
+
+// Espaço coloca bombas até atingir a capacidade disponível.
+// Quando todas as bombas permitidas estiverem posicionadas, o Espaço detona.
+function handleSpacePress(){
+  if (!running) {
+    startGame();
+    return;
+  }
+  const activeBombs = bombs.filter(b => !b.exploded).length;
+  if (activeBombs >= bombCapacity) {
+    if (remote) detonatePlacedBombs();
+    return;
+  }
+  placeBomb();
+}
 function collect(){
   if(powerItem && !powerItem.hidden && player.x===powerItem.x&&player.y===powerItem.y) applyPower(powerItem.type);
+  if(lifeItem && !lifeItem.hidden && player.x===lifeItem.x && player.y===lifeItem.y){
+    lives++;
+    lifeItem=null;
+    playPowerPickupSound();
+    statusEl.textContent='Vida extra encontrada! +1 vida.';
+    updateHud();
+  }
   if(exitItem && !exitItem.hidden && player.x===exitItem.x&&player.y===exitItem.y){
     if(enemies.length===0){
+      // Completar uma fase concede uma vida extra para as próximas fases.
+      lives++;
       level++;
       startLevel();
       phaseTransitionLevel = level;
@@ -485,7 +623,7 @@ function collect(){
 }
 function applyPower(name){
   playPowerPickupSound();
-  powerName=name;
+  activePowerCounts[name] = (activePowerCounts[name] || 0) + 1;
   switch(name){
     case 'Fire': fireRange=Math.min(8,fireRange+1); break;
     case 'Bomb': bombCapacity=Math.min(8,bombCapacity+1); break;
@@ -513,6 +651,7 @@ function explode(b){
       map[y][x]=0;
       if(powerItem&&powerItem.x===x&&powerItem.y===y) powerItem.hidden=false;
       if(exitItem&&exitItem.x===x&&exitItem.y===y) exitItem.hidden=false;
+      if(lifeItem&&lifeItem.x===x&&lifeItem.y===y) lifeItem.hidden=false;
       break;
     }
     const chain=bombs.find(other=>!other.exploded&&other.x===x&&other.y===y);
@@ -637,16 +776,15 @@ function update(dt){
       const wobble = Math.sin(elapsed / 85) * 2.5;
       if (deathCarry.dirX !== 0) player.py += wobble;
       else player.px += wobble;
-      if (elapsed >= grabDuration + escapeDuration) endGame(false);
+      if (elapsed >= grabDuration + escapeDuration) finishPlayerDeath();
     } else if(elapsed >= 850) {
-      endGame(false);
+      finishPlayerDeath();
     }
     return;
   }
   const dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
   const dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
   updatePlayerMotion(dt);
-  if(!player.moving && (dx||dy)) movePlayer(dx,dy);
   const now=performance.now();
   for(const b of [...bombs]) if(!b.remote&&now>=b.at) explode(b);
   for(const f of flames) if(now>f.until) flames=flames.filter(v=>v!==f);
@@ -656,7 +794,8 @@ function update(dt){
   if(touchingEnemy && now>invincibleUntil) beginPlayerDeath(touchingEnemy);
   damageCheck();
   deathEffects=deathEffects.filter(effect=>now-effect.at<effect.duration);
-  if(powerTimer&&now>powerTimer){ powerTimer=0; speed=Math.max(1,speed); powerName=''; updateHud(); }
+  if(powerTimer&&now>powerTimer){ powerTimer=0; speed=Math.max(1,speed); delete activePowerCounts['Skull']; updateHud(); }
+  if(invincibleUntil && now>invincibleUntil){ invincibleUntil=0; delete activePowerCounts['Invencibilidade']; updateHud(); }
   // Câmera horizontal acompanha o jogador; o tabuleiro inteiro tem 30 x 13.
   const visibleCols=Math.floor(canvas.width/TILE);
   cameraX=Math.max(0,Math.min(COLS-visibleCols,player.px/TILE-Math.floor(visibleCols/2)));
@@ -889,6 +1028,13 @@ function draw(){
   const px=x=> (x-cameraX)*TILE, py=y=>(y-cameraY)*TILE;
   if(powerItem&&!powerItem.hidden) drawPowerOrb(px(powerItem.x), py(powerItem.y), powerItem.type);
   if(exitItem&&!exitItem.hidden){ ctx.fillStyle=exitItem.active?'#19d98b':'#b04a55';ctx.fillRect(px(exitItem.x)+8,py(exitItem.y)+4,24,34);ctx.fillStyle='#fff';ctx.fillRect(px(exitItem.x)+25,py(exitItem.y)+20,3,3); }
+  if(lifeItem && !lifeItem.hidden){
+    const lx=px(lifeItem.x)+20, ly=py(lifeItem.y)+20;
+    ctx.save(); ctx.translate(lx,ly); ctx.scale(1.15,1.15);
+    ctx.fillStyle='#ff344f'; ctx.shadowColor='#ffb0bd'; ctx.shadowBlur=12;
+    ctx.beginPath(); ctx.moveTo(0,10); ctx.bezierCurveTo(-23,-4,-12,-18,0,-8); ctx.bezierCurveTo(12,-18,23,-4,0,10); ctx.fill();
+    ctx.restore();
+  }
   bombs.forEach(b=>{
     const pulse = 1 + Math.sin(performance.now() / 105) * 0.13;
     const radius = 13 * pulse;
@@ -1056,15 +1202,32 @@ function draw(){
     ctx.restore();
   }
 }
+function finishPlayerDeath(){
+  if (!playerDying) return;
+  if (deathCarry && deathCarry.enemy) enemies = enemies.filter(e => e !== deathCarry.enemy);
+  playerDying = false;
+  deathCarry = null;
+  bombs = [];
+  flames = [];
+  if (playerDeathNoExtraLife) {
+    playerDeathNoExtraLife = false;
+    endGame(false);
+    return;
+  }
+  // Retorna ao ponto inicial da fase e recebe alguns segundos de proteção.
+  player = {x:1,y:1,px:TILE,py:TILE,targetX:1,targetY:1,moving:false,dir:'down',alive:true};
+  invincibleUntil = performance.now() + 2500;
+  cameraX = 0;
+  keys = {};
+  statusEl.textContent = `Você perdeu uma vida! Restam ${lives}.`; 
+  updateHud();
+}
+
 function endGame(won){if(gameOver)return;stopBackgroundMusic();running=false;playerDying=false;gameOver=true;if(score>record){record=score;localStorage.setItem('bgBomberRecord',record);}updateHud();overlay.classList.remove('hidden');overlay.querySelector('h1').textContent=won?'FASE CONCLUÍDA':'FIM DE JOGO';overlay.querySelector('p').textContent=won?'Preparando a próxima fase...':'Você foi derrotado! Tente novamente.';startBtn.textContent='JOGAR NOVAMENTE';}
 function loop(t){const dt=Math.min(50,t-lastTime);lastTime=t;update(dt);draw();requestAnimationFrame(loop);}
 function pressKey(k,down){if(!down)return;
-  if(k==='Enter'){
-    if(running && remote){detonateRemoteBombs();return;}
-    if(!running)startGame();
-    return;
-  }
-  if(k===' '||k==='Space'){if(!running){startGame();}else placeBomb();return;}
+  if(k==='Enter'){if(running && remote) detonatePlacedBombs();return;}
+  if(k===' '||k==='Space'){handleSpacePress();return;}
   keys[k]=true;
 }
 document.addEventListener('keydown',e=>{
@@ -1076,6 +1239,7 @@ document.addEventListener('keydown',e=>{
   }
   const k=e.key===' '? 'Space':e.key;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter'].includes(k))e.preventDefault();
+  if (k === 'Space' && e.repeat) return;
   pressKey(k,true);
 }, true);
 window.addEventListener('keyup',e=>{const k=e.key===' '? 'Space':e.key;keys[k]=false;});
@@ -1085,7 +1249,7 @@ canvas.addEventListener('click', e => {
 });
 document.querySelectorAll('[data-key]').forEach(btn=>{
   const k=btn.dataset.key;
-  btn.addEventListener('pointerdown',e=>{e.preventDefault();if(k==='Space')placeBomb();else keys[k]=true;});
+  btn.addEventListener('pointerdown',e=>{e.preventDefault();if(k==='Space')handleSpacePress();else keys[k]=true;});
   ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>{keys[k]=false;}));
 });
 startBtn.addEventListener('click',startGame);
