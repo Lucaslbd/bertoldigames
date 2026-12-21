@@ -14,9 +14,23 @@ const recordEl = document.getElementById('record');
 const powersEl = document.getElementById('powers');
 
 let map = [], player, enemies = [], bombs = [], flames = [], powerItem = null, exitItem = null, lifeItem = null;
-let level = 1, score = 0, lives = 3, record = Number(localStorage.getItem('bgBomberRecord') || 0);
+let level = 1, score = 0, lives = 3, record = loadBomberRecord();
+function loadBomberRecord() {
+  try {
+    const saved = Number(localStorage.getItem('bgBomberRecord'));
+    return Number.isFinite(saved) && saved > 0 ? saved : 0;
+  } catch (_) { return 0; }
+}
+function addScore(points) {
+  score += Number(points) || 0;
+  if (score > record) {
+    record = score;
+    try { localStorage.setItem('bgBomberRecord', String(record)); } catch (_) {}
+  }
+  updateHud();
+}
 let running = false, gameOver = false, lastTime = 0, cameraX = 0, cameraY = 0;
-let keys = {}, activePowerCounts = {}, powerTimer = 0, invincibleUntil = 0;
+let keys = {}, activePowerCounts = {}, invincibleUntil = 0;
 const PLAYER_STEP_SPEED = 150; // pixels por segundo
 const ENEMY_STEP_SPEED = 75;  // pixels por segundo
 let audioContext = null;
@@ -330,9 +344,10 @@ function stopBackgroundMusic() {
   }
 }
 
-let bombCapacity = 1, fireRange = 1, speed = 1, remote = false, wallPass = false, bombPass = false, flamePass = false, kick = false;
+let bombCapacity = 1, fireRange = 1, speed = 1, remote = false, wallPass = false, bombPass = false, flamePass = false;
 const enemyNames = ['Balloom','Oneal','Dahl','Minvo','Kondoria','Ovapi','Pass','Pontan'];
-const powerNames = ['Fire','Bomb','Speed','Detonator','Wall Pass','Bomb Pass','Flame Pass','Mystery','Skull','Invencibilidade','Kick'];
+const powerNames = ['Fire','Bomb','Speed','Detonator','Wall Pass','Bomb Pass','Flame Pass'];
+const repeatablePowerNames = ['Fire','Bomb','Speed'];
 const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
 const rand = n => Math.floor(Math.random()*n);
 const keyOf = (x,y) => `${x},${y}`;
@@ -340,7 +355,15 @@ const inside = (x,y) => x>=0 && y>=0 && x<COLS && y<ROWS;
 const cell = (x,y) => inside(x,y) ? map[y][x] : 1;
 
 function updateHud() {
-  levelEl.textContent = level; scoreEl.textContent = score; enemiesEl.textContent = enemies.length;
+  // Mantém pontuação e recorde sincronizados sempre que a HUD é atualizada.
+  // O recorde é salvo imediatamente ao ultrapassar a melhor pontuação anterior.
+  if (score > record) {
+    record = score;
+    try { localStorage.setItem('bgBomberRecord', String(record)); } catch (_) {}
+  }
+  levelEl.textContent = level;
+  scoreEl.textContent = score;
+  enemiesEl.textContent = enemies.length;
   let livesEl = document.getElementById('bomberLives');
   if (!livesEl) {
     livesEl = document.createElement('span');
@@ -353,9 +376,22 @@ function updateHud() {
   livesEl.title = 'Vidas restantes';
   recordEl.textContent = record;
   const collected = Object.entries(activePowerCounts).filter(([, count]) => count > 0);
-  powersEl.innerHTML = collected.length
-    ? collected.map(([name, count]) => `<span class="power-chip">${name}${count > 1 ? ` x${count}` : ''}</span>`).join('')
+  const powerLabels = collected.map(([name, count]) => {
+    if (name === 'Bomb') return `<span class="power-chip">Bomb x${bombCapacity}</span>`;
+    if (name === 'Fire') return `<span class="power-chip">Fire x${count}</span>`;
+    return `<span class="power-chip">${name}${count > 1 ? ` x${count}` : ''}</span>`;
+  });
+  powersEl.innerHTML = powerLabels.length
+    ? powerLabels.join('')
     : '<span class="empty">Nenhum poder coletado</span>';
+
+  // Destaca no mural somente os comandos cujos poderes já foram adquiridos.
+  const detonatorControl = document.getElementById('detonatorControl');
+  if (detonatorControl) {
+    detonatorControl.classList.toggle('power-unlocked', remote);
+    detonatorControl.style.display = remote ? 'block' : 'none';
+    detonatorControl.setAttribute('aria-disabled', String(!remote));
+  }
 }
 function makeMap() {
   map = Array.from({length:ROWS},(_,y)=>Array.from({length:COLS},(_,x)=>{
@@ -389,13 +425,16 @@ function startLevel() {
   for(let y=1;y<ROWS-1;y++) for(let x=1;x<COLS-1;x++) if(map[y][x]===2 && !(x<=3&&y<=3)) hidden.push({x,y});
   if(hidden.length<2) { map[5][5]=2; map[7][7]=2; hidden=[{x:5,y:5},{x:7,y:7}]; }
   const p=hidden.splice(rand(hidden.length),1)[0], e=hidden.splice(rand(hidden.length),1)[0];
-  powerItem={x:p.x,y:p.y,type:powerNames[(level-1)%powerNames.length],hidden:true};
+  const powerType = level <= powerNames.length
+    ? powerNames[level - 1]
+    : repeatablePowerNames[(level - powerNames.length - 1) % repeatablePowerNames.length];
+  powerItem={x:p.x,y:p.y,type:powerType,hidden:true};
   exitItem={x:e.x,y:e.y,hidden:true,active:false};
   // Uma vida extra fica escondida em um terceiro bloco destrutível da fase.
   const lifePos = hidden.length ? hidden[rand(hidden.length)] : null;
   lifeItem = lifePos ? {x:lifePos.x,y:lifePos.y,hidden:true} : null;
   // Quantidade crescente; somente tipos já liberados podem aparecer.
-  const count=Math.min(2+level,18); // Fase 1: 3 inimigos; aumenta 1 por fase.
+  const count=2+level; // Fase 1: 3 inimigos; aumenta 1 por fase, sem limite.
   for(let i=0;i<count;i++){
     let pos, attempts=0;
     do {
@@ -416,11 +455,12 @@ function startGame(){
   level=1; score=0; lives=0; playerDeathNoExtraLife=false; resetPowers(); startLevel(); running=true; gameOver=false;
   overlay.classList.add('hidden'); updateHud(); startBackgroundMusic();
 }
-function resetPowers(){ activePowerCounts={}; powerTimer=0; invincibleUntil=0; bombCapacity=1; fireRange=1; speed=1; remote=false; wallPass=false; bombPass=false; flamePass=false; kick=false; }
-function blocked(x,y,ignoreBomb=false,actor='player'){
+function resetPowers(){ activePowerCounts={}; invincibleUntil=0; bombCapacity=1; fireRange=1; speed=1; remote=false; wallPass=false; bombPass=false; flamePass=false; }
+function blocked(x,y,ignoreBomb=false,actor='player',enemyType=-1){
   if(cell(x,y)===1) return true;
-  // O poder Wall Pass pertence somente ao jogador.
-  if(cell(x,y)===2 && !(actor==='player' && wallPass)) return true;
+  // O Wall Pass do jogador e os quatro inimigos especiais permitem atravessar tijolos sem destruí-los.
+  const enemyPassesBricks = actor==='enemy' && enemyType>=4;
+  if(cell(x,y)===2 && !(actor==='player' && wallPass) && !enemyPassesBricks) return true;
   // Inimigos nunca atravessam bombas; Bomb Pass também é exclusivo do jogador.
   if(actor==='enemy' && !ignoreBomb && bombs.some(b=>!b.exploded && b.x===x && b.y===y)) return true;
   if(actor==='player' && !bombPass && !ignoreBomb && bombs.some(b=>!b.exploded && b.x===x && b.y===y)) return true;
@@ -572,6 +612,8 @@ function placeBomb(){
   if(!running||!player.alive) return;
   unlockAudio();
   const bx=playerTileX(), by=playerTileY();
+  // Wall Pass permite atravessar tijolos, mas nunca plantar bombas dentro deles.
+  if(cell(bx,by)===2) return;
   if(bombs.filter(b=>!b.exploded).length>=bombCapacity || bombs.some(b=>b.x===bx&&b.y===by)) return;
   bombs.push({x:bx,y:by,range:fireRange,at:performance.now()+2400,remote});
   playBombPlaceSound();
@@ -610,8 +652,7 @@ function collect(){
   }
   if(exitItem && !exitItem.hidden && player.x===exitItem.x&&player.y===exitItem.y){
     if(enemies.length===0){
-      // Completar uma fase concede uma vida extra para as próximas fases.
-      lives++;
+      // Avançar de fase não concede vida; vidas extras só são obtidas ao encontrar o item escondido.
       level++;
       startLevel();
       phaseTransitionLevel = level;
@@ -632,10 +673,6 @@ function applyPower(name){
     case 'Wall Pass': wallPass=true; break;
     case 'Bomb Pass': bombPass=true; break;
     case 'Flame Pass': flamePass=true; break;
-    case 'Invencibilidade': invincibleUntil=performance.now()+9000; break;
-    case 'Kick': kick=true; break;
-    case 'Skull': powerTimer=performance.now()+8000; speed=Math.max(.65,speed*.7); break;
-    case 'Mystery': fireRange++; bombCapacity++; break;
   }
   powerItem=null; statusEl.textContent=`Poder encontrado: ${name}!`; updateHud();
 }
@@ -665,7 +702,7 @@ function damageCheck(){
     if(playerTileX()===f.x&&playerTileY()===f.y&&now>invincibleUntil&&!flamePass){ beginPlayerDeath(); return; }
     enemies=enemies.filter(e=>{
       if(Math.round(e.px/TILE)===f.x&&Math.round(e.py/TILE)===f.y){
-        score += [100,200,400,800,1000,2000,4000,8000][e.type];
+        addScore([100,200,400,800,1000,2000,4000,8000][e.type] || 100);
         deathEffects.push({x:e.px,y:e.py,type:e.type,at:now,duration:420});
         playEnemyDeathSound();
         return false;
@@ -692,15 +729,15 @@ function enemyStep(e){
     {wait:390, chase:0.18, breakWall:false}, // Oneal: mais rápido
     {wait:500, chase:0.12, breakWall:false}, // Dahl: muda de direção com frequência
     {wait:350, chase:0.30, breakWall:false}, // Minvo: perseguidor
-    {wait:470, chase:0.35, breakWall:true},  // Kondoria: abre caminho nos tijolos
-    {wait:310, chase:0.48, breakWall:true},  // Ovapi: rápido e agressivo
-    {wait:430, chase:0.65, breakWall:true},  // Pass: caça o jogador
-    {wait:280, chase:0.82, breakWall:true}   // Pontan: muito persistente
+    {wait:470, chase:0.35, breakWall:true},  // Kondoria: atravessa tijolos
+    {wait:310, chase:0.48, breakWall:true},  // Ovapi: rápido e agressivo; atravessa tijolos
+    {wait:430, chase:0.65, breakWall:true},  // Pass: caça o jogador atravessando tijolos
+    {wait:280, chase:0.82, breakWall:true}   // Pontan: muito persistente; atravessa tijolos
   ];
   const profile=profiles[e.type] || profiles[0];
   e.cool=now+(profile.wait+rand(180));
 
-  // Tipos avançados podem escolher um bloco destrutível para abrir passagem.
+  // Os quatro tipos especiais podem escolher e atravessar tijolos, sem removê-los.
   let options=dirs.filter(d=>{
     const nx=e.x+d[0], ny=e.y+d[1];
     return inside(nx,ny) && cell(nx,ny)!==1 && !bombs.some(b=>!b.exploded&&b.x===nx&&b.y===ny);
@@ -717,24 +754,15 @@ function enemyStep(e){
     if(ranked.length && (profile.breakWall || cell(e.x+ranked[0][0],e.y+ranked[0][1])===0)) options=ranked;
   }
 
-  // Os tipos que quebram tijolos têm chance de avançar através deles, destruindo-os.
-  let chosen;
-  const wallOptions=profile.breakWall ? dirs.filter(d=>{
-    const nx=e.x+d[0], ny=e.y+d[1];
-    return inside(nx,ny) && cell(nx,ny)===2 && !bombs.some(b=>!b.exploded&&b.x===nx&&b.y===ny);
-  }) : [];
-  if(wallOptions.length && Math.random()<0.38) chosen=wallOptions[rand(wallOptions.length)];
-  else chosen=options[rand(options.length)];
-
+  const chosen=options[rand(options.length)];
   const nx=e.x+chosen[0], ny=e.y+chosen[1];
-  if(cell(nx,ny)===2 && profile.breakWall) map[ny][nx]=0;
   // Verificação final impede que um inimigo escolha uma casa com bomba.
-  if(blocked(nx,ny,false,'enemy')) return;
+  if(blocked(nx,ny,false,'enemy',e.type)) return;
   e.targetX=nx; e.targetY=ny; e.moving=true;
 }
 function updateEnemyMotion(e,dt){
   if(!e.moving) return;
-  if(blocked(e.targetX,e.targetY,false,'enemy')){
+  if(blocked(e.targetX,e.targetY,false,'enemy',e.type)){ 
     e.moving=false; e.targetX=e.x; e.targetY=e.y; e.px=e.x*TILE; e.py=e.y*TILE;
     return;
   }
@@ -794,8 +822,7 @@ function update(dt){
   if(touchingEnemy && now>invincibleUntil) beginPlayerDeath(touchingEnemy);
   damageCheck();
   deathEffects=deathEffects.filter(effect=>now-effect.at<effect.duration);
-  if(powerTimer&&now>powerTimer){ powerTimer=0; speed=Math.max(1,speed); delete activePowerCounts['Skull']; updateHud(); }
-  if(invincibleUntil && now>invincibleUntil){ invincibleUntil=0; delete activePowerCounts['Invencibilidade']; updateHud(); }
+  if(invincibleUntil && now>invincibleUntil){ invincibleUntil=0; }
   // Câmera horizontal acompanha o jogador; o tabuleiro inteiro tem 30 x 13.
   const visibleCols=Math.floor(canvas.width/TILE);
   cameraX=Math.max(0,Math.min(COLS-visibleCols,player.px/TILE-Math.floor(visibleCols/2)));
@@ -836,11 +863,7 @@ function drawPowerOrb(x, y, type){
     'Detonator': ['#ff7b70', '#a80016', 'D'],
     'Wall Pass': ['#8be8ff', '#0878bd', 'W'],
     'Bomb Pass': ['#d4a0ff', '#7136b5', 'B+'],
-    'Flame Pass': ['#ffb0df', '#bd287f', 'F+'],
-    'Mystery': ['#f1a7ff', '#7432a8', '?'],
-    'Skull': ['#f1f1e8', '#777777', '☠'],
-    'Invencibilidade': ['#fff7a8', '#d6a900', '★'],
-    'Kick': ['#9dff9b', '#168b43', 'K']
+    'Flame Pass': ['#ffb0df', '#bd287f', 'F+']
   };
   const style = styles[type] || ['#ffd84d', '#a86b00', '?'];
   const cx = x + 20, cy = y + 20;
@@ -860,7 +883,7 @@ function drawPowerOrb(x, y, type){
   ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.fillStyle = '#ffffff';
-  ctx.font = type === 'Invencibilidade' || type === 'Skull' ? 'bold 15px Arial' : 'bold 10px Arial';
+  ctx.font = 'bold 10px Arial';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.shadowColor = 'rgba(0,0,0,.8)';
@@ -1223,7 +1246,7 @@ function finishPlayerDeath(){
   updateHud();
 }
 
-function endGame(won){if(gameOver)return;stopBackgroundMusic();running=false;playerDying=false;gameOver=true;if(score>record){record=score;localStorage.setItem('bgBomberRecord',record);}updateHud();overlay.classList.remove('hidden');overlay.querySelector('h1').textContent=won?'FASE CONCLUÍDA':'FIM DE JOGO';overlay.querySelector('p').textContent=won?'Preparando a próxima fase...':'Você foi derrotado! Tente novamente.';startBtn.textContent='JOGAR NOVAMENTE';}
+function endGame(won){if(gameOver)return;stopBackgroundMusic();running=false;playerDying=false;gameOver=true;updateHud();overlay.classList.remove('hidden');overlay.querySelector('h1').textContent=won?'FASE CONCLUÍDA':'FIM DE JOGO';overlay.querySelector('p').textContent=won?'Preparando a próxima fase...':'Você foi derrotado! Tente novamente.';startBtn.textContent='JOGAR NOVAMENTE';}
 function loop(t){const dt=Math.min(50,t-lastTime);lastTime=t;update(dt);draw();requestAnimationFrame(loop);}
 function pressKey(k,down){if(!down)return;
   if(k==='Enter'){if(running && remote) detonatePlacedBombs();return;}
