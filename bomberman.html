@@ -5,6 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Bomberman | BertoldiGames</title>
   <link rel="stylesheet" href="css/bomberman.css">
+  <style>
+    /* Comandos especiais ficam dourados somente após coletar o poder. */
+    .side-panel .control-command { color: #aeb8c8; transition: color .2s, text-shadow .2s; }
+    .side-panel .control-command .control-key { color: #aeb8c8; font-weight: 900; }
+    .side-panel .control-command.power-unlocked {
+      color: #ffd54a;
+      text-shadow: 0 0 8px rgba(255, 190, 40, .35);
+      font-weight: 700;
+    }
+    .side-panel .control-command.power-unlocked .control-key {
+      color: #ffd54a;
+      border: 1px solid #d9a928;
+      border-radius: 4px;
+      padding: 1px 6px;
+      background: rgba(255, 190, 40, .12);
+    }
+  </style>
 </head>
 <body>
   <header class="topbar">
@@ -42,7 +59,8 @@
       <h2>CONTROLES</h2>
       <p>⌨️ Setas ou WASD: movimentar</p>
       <p>💣 Espaço: colocar bomba</p>
-      <p>⏎ Enter: iniciar / reiniciar</p>
+      <p id="detonatorControl" class="control-command" aria-disabled="true" style="display:none">⏎ <span class="control-key">Enter</span>: detonar bombas (Detonator)</p>
+      <p>Botão JOGAR: iniciar / reiniciar</p>
       <p>⎋ ESC: voltar ao portal</p>
     </aside>
   </main>
