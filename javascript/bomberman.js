@@ -30,7 +30,7 @@ function addScore(points) {
   updateHud();
 }
 let running = false, gameOver = false, lastTime = 0, cameraX = 0, cameraY = 0;
-let keys = {}, activePowerCounts = {}, invincibleUntil = 0;
+let keys = {}, gamepadKeys = {}, gamepadPreviousButtons = [], activePowerCounts = {}, invincibleUntil = 0;
 const PLAYER_STEP_SPEED = 150; // pixels por segundo
 const ENEMY_STEP_SPEED = 75;  // pixels por segundo
 let audioContext = null;
@@ -516,8 +516,8 @@ function updatePlayerMotion(dt){
 
   // Movimento contínuo com assistência de alinhamento: ao tentar virar,
   // o personagem procura o centro do corredor mais próximo e se encaixa nele.
-  let dx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0);
-  let dy = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
+  let dx = (keys.ArrowRight || keys.d || gamepadKeys.ArrowRight ? 1 : 0) - (keys.ArrowLeft || keys.a || gamepadKeys.ArrowLeft ? 1 : 0);
+  let dy = (keys.ArrowDown || keys.s || gamepadKeys.ArrowDown ? 1 : 0) - (keys.ArrowUp || keys.w || gamepadKeys.ArrowUp ? 1 : 0);
   if (dx && dy) dy = 0;
   if (!dx && !dy) { player.moving = false; return; }
 
@@ -810,8 +810,8 @@ function update(dt){
     }
     return;
   }
-  const dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
-  const dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
+  const dx=(keys.ArrowRight||keys.d||gamepadKeys.ArrowRight?1:0)-(keys.ArrowLeft||keys.a||gamepadKeys.ArrowLeft?1:0);
+  const dy=(keys.ArrowDown||keys.s||gamepadKeys.ArrowDown?1:0)-(keys.ArrowUp||keys.w||gamepadKeys.ArrowUp?1:0);
   updatePlayerMotion(dt);
   const now=performance.now();
   for(const b of [...bombs]) if(!b.remote&&now>=b.at) explode(b);
@@ -1247,7 +1247,41 @@ function finishPlayerDeath(){
 }
 
 function endGame(won){if(gameOver)return;stopBackgroundMusic();running=false;playerDying=false;gameOver=true;updateHud();overlay.classList.remove('hidden');overlay.querySelector('h1').textContent=won?'FASE CONCLUÍDA':'FIM DE JOGO';overlay.querySelector('p').textContent=won?'Preparando a próxima fase...':'Você foi derrotado! Tente novamente.';startBtn.textContent='JOGAR NOVAMENTE';}
-function loop(t){const dt=Math.min(50,t-lastTime);lastTime=t;update(dt);draw();requestAnimationFrame(loop);}
+// Controle USB: leitura pela Gamepad API (padrão de mapeamento do navegador).
+function pollGamepad(){
+  if (!navigator.getGamepads) return;
+  const pads = navigator.getGamepads();
+  let pad = null;
+  for (let i = 0; i < pads.length; i++){
+    if (pads[i] && pads[i].connected){ pad = pads[i]; break; }
+  }
+  if (!pad){ gamepadKeys = {}; gamepadPreviousButtons = []; return; }
+
+  const pressed = index => !!(pad.buttons[index] && pad.buttons[index].pressed);
+  // Direcional digital (D-pad) e analógico esquerdo.
+  const axisX = pad.axes && pad.axes.length > 0 ? pad.axes[0] : 0;
+  const axisY = pad.axes && pad.axes.length > 1 ? pad.axes[1] : 0;
+  gamepadKeys = {
+    ArrowUp: pressed(12) || axisY < -0.45,
+    ArrowDown: pressed(13) || axisY > 0.45,
+    ArrowLeft: pressed(14) || axisX < -0.45,
+    ArrowRight: pressed(15) || axisX > 0.45
+  };
+
+  // Mapeamento confirmado no KP-3124: A (índice 1) coloca a bomba; B (índice 2) detona.
+  const aPressed = pressed(1);
+  if (aPressed && !gamepadPreviousButtons[1]) handleSpacePress();
+
+  const bPressed = pressed(2);
+  if (bPressed && !gamepadPreviousButtons[2] && running && remote) detonatePlacedBombs();
+
+  // START (índice padrão 9): inicia/reinicia o jogo.
+  const startPressed = pressed(9);
+  if (startPressed && !gamepadPreviousButtons[9] && !running) startGame();
+  gamepadPreviousButtons = pad.buttons.map(button => !!button.pressed);
+}
+
+function loop(t){const dt=Math.min(50,t-lastTime);lastTime=t;pollGamepad();update(dt);draw();requestAnimationFrame(loop);}
 function pressKey(k,down){if(!down)return;
   if(k==='Enter'){if(running && remote) detonatePlacedBombs();return;}
   if(k===' '||k==='Space'){handleSpacePress();return;}
